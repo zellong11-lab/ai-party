@@ -12,18 +12,21 @@
 <script src="crypto.js"></script>
 <script src="secret.js"></script>
 <style>
-/* Layout: 한 화면씩 넘어가는 모바일 게임. 밤의 숲(배경) 위에 금빛 열쇠와 세 개의 봉인 보석이 진행도를 나타낸다. */
+/* Layout: 한 화면씩 넘어가는 모바일 게임. 허브는 어드벤트 캘린더 같은 빨간 집이고,
+   미션마다 집의 문이 3D로 열리며 그 안으로 들어가는 전환을 쓴다. */
 :root{
-  --night:#0b1220;      /* 배경: 깊은 밤 숲 */
+  --night:#0b1220;      /* 배경: 깊은 밤 */
   --pine:#14223a;       /* 카드 면 */
   --pine-2:#1c2e4d;     /* 카드 테두리, 입력칸 */
   --snow:#eef2f8;       /* 본문 글자 */
   --frost:#9fb0c9;      /* 보조 글자 */
-  --gold:#f1c46b;       /* 강조: 열쇠의 금빛 */
-  --ember:#ff8a5c;      /* 따뜻함(가까움) */
-  --ice:#7cc8ff;        /* 차가움(멂) */
-  --ok:#7ee0a8;
-  --bad:#ff7a7a;
+  --gold:#f1c46b;       /* 강조: 금빛 */
+  --brick:#b3262e;      /* 집 벽: 어드벤트 레드 */
+  --brick-d:#8c1c23;
+  --fir:#1f6b45;        /* 지붕·문틀: 전나무 초록 */
+  --fir-d:#144a30;
+  --glow:#ffcf7a;       /* 창문 불빛 */
+  --ember:#ff8a5c; --ice:#7cc8ff; --ok:#7ee0a8; --bad:#ff7a7a;
   --f-display:"Gowun Batang", "Nanum Myeongjo", serif;
   --f-body:"Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
   --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
@@ -31,187 +34,204 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{
-  margin:0; background:var(--night); color:var(--snow);
-  font-family:var(--f-body); font-size:16px; line-height:1.6;
-  -webkit-font-smoothing:antialiased; overflow-x:hidden;
-}
+body{margin:0; background:var(--night); color:var(--snow); font-family:var(--f-body); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden}
 [hidden]{display:none!important}
 img{max-width:100%}
 #snow{position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:0}
-.bg{
-  position:fixed; inset:0; z-index:0;
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(124,200,255,.10), transparent 60%),
-    radial-gradient(80% 50% at 50% 110%, rgba(241,196,107,.10), transparent 70%),
-    var(--night);
-}
-main{
-  position:relative; z-index:1; max-width:520px; margin:0 auto; min-height:100%;
+.bg{position:fixed; inset:0; z-index:0; background:radial-gradient(120% 70% at 50% 0%, rgba(124,200,255,.10), transparent 60%), radial-gradient(80% 50% at 50% 110%, rgba(241,196,107,.10), transparent 70%), var(--night)}
+main{position:relative; z-index:1; max-width:520px; margin:0 auto; min-height:100%;
   padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(32px + env(safe-area-inset-bottom,0px));
-  padding-left:max(16px, env(safe-area-inset-left,0px));
-  padding-right:max(16px, env(safe-area-inset-right,0px));
-  display:flex; flex-direction:column; gap:20px;
-}
-.screen{display:flex; flex-direction:column; gap:18px; animation:rise .5s ease both}
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  display:flex; flex-direction:column; gap:20px}
+.screen{display:flex; flex-direction:column; gap:18px; animation:rise .45s ease both}
 @keyframes rise{from{opacity:.6; transform:translateY(8px)} to{opacity:1; transform:none}}
-
 h1,h2{font-family:var(--f-display); font-weight:700; text-wrap:balance; margin:0; line-height:1.25}
 h1{font-size:clamp(30px, 9vw, 40px); color:var(--gold); text-shadow:0 0 24px rgba(241,196,107,.35)}
 h2{font-size:24px}
 p{margin:0}
 .eyebrow{font-size:12px; letter-spacing:.16em; color:var(--frost); text-transform:uppercase}
 .muted{color:var(--frost); font-size:14px}
+.center{text-align:center}
 
-/* 진행도: 세 개의 봉인 보석 */
-.seals{display:flex; justify-content:center; gap:14px}
-.seal{
-  width:38px; height:38px; border-radius:50%;
-  border:2px solid var(--pine-2); background:var(--pine);
-  display:grid; place-items:center; font-family:var(--f-mono); font-size:13px; color:var(--frost);
-  transition:all .4s;
-}
-.seal.on{
-  border-color:var(--gold); color:var(--night); background:radial-gradient(circle at 35% 35%, #fff6d8, var(--gold) 60%, #b5832c);
-  box-shadow:0 0 16px rgba(241,196,107,.7);
-}
-
-/* 열쇠 일러스트 */
-.hero-key{
-  position:relative; width:min(78vw, 340px); aspect-ratio:1; margin:4px auto 0; max-width:100%;
-  border-radius:50%; overflow:hidden;
+.hero-key{position:relative; width:min(72vw, 320px); aspect-ratio:1; margin:4px auto 0; max-width:100%; border-radius:50%; overflow:hidden;
   background:url("assets/key.webp") center/128% no-repeat;
   box-shadow:0 0 0 2px rgba(241,196,107,.35), 0 0 60px rgba(124,200,255,.25), inset 0 0 50px rgba(11,18,32,.6);
-  animation:float 5s ease-in-out infinite;
-}
+  animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)}}
-
-.story{
-  font-family:var(--f-display); font-size:17px; line-height:1.8; text-align:center; color:var(--snow);
-}
+.story{font-family:var(--f-display); font-size:17px; line-height:1.8; text-align:center}
 .story em{font-style:normal; color:var(--gold)}
 
-.card{
-  background:linear-gradient(180deg, rgba(28,46,77,.75), rgba(20,34,58,.85));
-  border:1px solid var(--pine-2); border-radius:14px; padding:18px;
-  backdrop-filter:blur(4px);
-}
-.mission{display:flex; gap:14px; align-items:center; width:100%; text-align:left; cursor:pointer; color:inherit; font:inherit}
-.mission:disabled{cursor:not-allowed; opacity:.5}
-.mission .num{
-  flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
-  font-family:var(--f-display); font-size:20px; border:1.5px solid var(--gold); color:var(--gold);
-}
-.mission.done .num{background:var(--gold); color:var(--night)}
-.mission .txt{min-width:0; flex:1}
-.mission .t{font-weight:700}
-.mission .s{font-size:13px; color:var(--frost)}
-.mission .state{font-size:12px; color:var(--frost); flex:none}
-.mission.done .state{color:var(--ok)}
-
-.btn{
-  appearance:none; border:0; border-radius:12px; padding:14px 18px; font:700 16px/1.2 var(--f-body);
-  background:var(--gold); color:var(--night); cursor:pointer; width:100%;
-  box-shadow:0 6px 20px rgba(241,196,107,.25); transition:transform .1s, filter .2s;
-}
+.card{background:linear-gradient(180deg, rgba(28,46,77,.75), rgba(20,34,58,.85)); border:1px solid var(--pine-2); border-radius:14px; padding:18px; backdrop-filter:blur(4px)}
+.btn{appearance:none; border:0; border-radius:12px; padding:14px 18px; font:700 16px/1.2 var(--f-body); background:var(--gold); color:var(--night); cursor:pointer; width:100%; box-shadow:0 6px 20px rgba(241,196,107,.25); transition:transform .1s, filter .2s; text-align:center; text-decoration:none; display:inline-block}
 .btn:active{transform:scale(.98)}
 .btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.5; cursor:not-allowed}
 .btn.ghost{background:transparent; color:var(--snow); border:1px solid var(--pine-2); box-shadow:none}
+.btn.red{background:var(--brick); color:#fff; box-shadow:0 6px 20px rgba(179,38,46,.35)}
 .btn.small{padding:10px 14px; font-size:14px; width:auto}
-.btn:focus-visible, input:focus-visible, .mission:focus-visible{outline:2px solid var(--ice); outline-offset:2px}
+.btn.test{background:transparent; color:var(--frost); border:1px dashed var(--pine-2); box-shadow:none; font-weight:500; font-size:14px}
+.btn:focus-visible, input:focus-visible, .door:focus-visible{outline:2px solid var(--ice); outline-offset:3px}
 .row{display:flex; gap:10px; flex-wrap:wrap}
 .row > *{flex:1 1 140px}
-
 label{font-size:14px; color:var(--frost)}
-input[type=text]{
-  width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--pine-2);
-  background:rgba(11,18,32,.7); color:var(--snow); font:500 16px var(--f-body);
-}
+input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--pine-2); background:rgba(11,18,32,.7); color:var(--snow); font:500 16px var(--f-body)}
 .q{display:flex; flex-direction:column; gap:8px}
-.q .qt{font-weight:700}
-.q .hint{font-family:var(--f-mono); font-size:13px; color:var(--gold)}
 .mark{font-size:13px; min-height:1.2em}
 .mark.ok{color:var(--ok)} .mark.bad{color:var(--bad)}
-
-.reward{
-  border:1px solid var(--gold); background:rgba(241,196,107,.08); border-radius:12px; padding:14px 16px;
-  font-family:var(--f-display); color:var(--gold);
-}
+.reward{border:1px solid var(--gold); background:rgba(241,196,107,.08); border-radius:12px; padding:14px 16px; font-family:var(--f-display); color:var(--gold); text-align:center}
 .back{background:none; border:0; color:var(--frost); font:500 14px var(--f-body); cursor:pointer; padding:4px 0; align-self:flex-start}
+.kv{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:14px; margin:0}
+.kv dt{color:var(--frost)} .kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
 
-/* 미션 2: 문지기 채팅 */
-.chat{display:flex; flex-direction:column; gap:10px; max-height:46vh; overflow-y:auto; padding:4px 2px}
-.msg{max-width:86%; padding:10px 13px; border-radius:14px; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; font-size:15px}
+/* ───────── 어드벤트 하우스 ───────── */
+.house-stage{position:relative; perspective:1000px}
+.house{position:relative; width:min(100%, 400px); margin:0 auto; transition:transform .7s cubic-bezier(.6,0,.4,1), opacity .7s ease; transform-origin:50% 60%}
+.house.zoom{transform:scale(3.4); opacity:0}
+.roof{position:relative; height:clamp(120px, 34vw, 150px); margin:0 -6%;
+  clip-path:polygon(50% 0, 100% 100%, 0 100%);
+  background:
+    radial-gradient(circle at 50% 0, transparent 9px, rgba(0,0,0,.22) 10px, transparent 11px) 0 0/22px 14px,
+    linear-gradient(180deg, var(--fir), var(--fir-d))}
+.roof::after{content:""; position:absolute; left:0; right:0; bottom:0; height:16px;
+  background:radial-gradient(circle at 10px 0, #fff 10px, transparent 11px) 0 0/20px 16px; filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
+.roof .snowcap{position:absolute; left:50%; top:0; width:34%; height:26%; transform:translateX(-50%); background:#fff; clip-path:polygon(50% 0, 100% 100%, 80% 85%, 62% 100%, 45% 82%, 28% 100%, 0 100%)}
+.attic{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:clamp(62px, 18vw, 78px)}
+.wall{position:relative; background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.08) 46px 48px),
+    linear-gradient(180deg, var(--brick), var(--brick-d));
+  padding:18px 16px 26px; border-radius:0 0 6px 6px; display:grid; grid-template-columns:1fr 1fr; gap:14px;
+  box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.wall .lower{grid-column:1 / -1; display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:12px; align-items:end}
+.ground{height:22px; margin:-12px -4% 0; position:relative; background:radial-gradient(ellipse at 50% 0, #fff 60%, transparent 61%) 0 0/60px 30px repeat-x; filter:drop-shadow(0 -2px 0 rgba(0,0,0,.08))}
+
+.win{position:relative; aspect-ratio:3/4; border:5px solid var(--fir); border-radius:4px; overflow:hidden;
+  background:radial-gradient(circle at 50% 70%, #fff1c9, var(--glow) 40%, #e98a35 100%);
+  box-shadow:inset 0 0 18px rgba(120,50,0,.5), 0 0 18px rgba(255,207,122,.35)}
+.win::before, .win::after{content:""; position:absolute; background:var(--fir); z-index:2}
+.win::before{left:50%; top:0; bottom:0; width:4px; transform:translateX(-50%)}
+.win::after{top:45%; left:0; right:0; height:4px}
+.win svg{position:absolute; left:50%; bottom:0; width:70%; transform:translateX(-50%)}
+
+/* 문 */
+.door{position:relative; border:0; padding:0; background:transparent; cursor:pointer; aspect-ratio:1/1.05; transform-style:preserve-3d; color:inherit; font:inherit}
+.door .inside{position:absolute; inset:0; border-radius:inherit; overflow:hidden;
+  background:radial-gradient(circle at 50% 45%, #fff6d8, var(--glow) 45%, #d9772e 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#5a2400; text-align:center; padding:6px;
+  box-shadow:inset 0 0 22px rgba(120,50,0,.55)}
+.door .inside b{font-family:var(--f-display); font-size:15px; line-height:1.2}
+.door .inside small{font-size:11px; font-weight:700}
+.door .panel{position:absolute; inset:0; border-radius:inherit; transform-origin:left center; backface-visibility:hidden;
+  transition:transform 1s cubic-bezier(.35,.75,.3,1.05), filter .3s;
+  background:
+    radial-gradient(circle at 22% 30%, var(--gold) 0 3px, transparent 4px),
+    radial-gradient(circle at 76% 70%, var(--gold) 0 3px, transparent 4px),
+    radial-gradient(circle at 30% 78%, rgba(241,196,107,.7) 0 2px, transparent 3px),
+    linear-gradient(160deg, #c8323a, #9c1f27);
+  border:4px solid var(--fir); box-shadow:0 4px 10px rgba(0,0,0,.35);
+  display:flex; align-items:center; justify-content:center}
+.door .num{font-family:var(--f-display); font-weight:700; font-size:clamp(34px, 11vw, 46px); color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.door .knob{position:absolute; right:12%; top:50%; width:10px; height:10px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff3c4, var(--gold) 55%, #9a6a1c); box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.door .lock{position:absolute; left:50%; bottom:10%; transform:translateX(-50%); width:20px; height:20px; opacity:.85}
+.door .panel{transform:perspective(520px) rotateY(0deg)}
+.door.open .panel{transform:perspective(520px) rotateY(-76deg); filter:brightness(.85)}
+.door.locked .panel{filter:saturate(.55) brightness(.72)}
+.door.ready .panel{animation:beckon 1.8s ease-in-out infinite}
+@keyframes beckon{0%,100%{box-shadow:0 4px 10px rgba(0,0,0,.35), 0 0 0 0 rgba(241,196,107,0)} 50%{box-shadow:0 4px 10px rgba(0,0,0,.35), 0 0 22px 6px rgba(241,196,107,.75)}}
+.door.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)}}
+.door.front{aspect-ratio:3/4.4; border-radius:46% 46% 6px 6px / 28% 28% 6px 6px}
+.door.front .panel{background:
+    linear-gradient(90deg, transparent 47%, rgba(0,0,0,.18) 47% 53%, transparent 53%),
+    linear-gradient(180deg, #2a8a5a, var(--fir-d));
+  border-color:#c9a24a}
+.door.round{aspect-ratio:1; border-radius:50%}
+.door.round .panel{background:radial-gradient(circle, #2a8a5a, var(--fir-d)); border:4px solid #fff}
+.door.round .num{font-size:28px; color:var(--gold)}
+.door.round .knob{display:none}
+.legend{display:grid; grid-template-columns:auto 1fr auto; gap:8px 12px; align-items:center; font-size:14px}
+.legend .n{width:28px; height:28px; border-radius:6px; display:grid; place-items:center; font-family:var(--f-display); font-weight:700; background:var(--brick); color:#fff}
+.legend .n.star{background:var(--fir); color:var(--gold)}
+.legend .st{font-size:12px; color:var(--frost)}
+.legend .st.done{color:var(--ok)}
+.legend .st.ready{color:var(--gold)}
+
+/* ───────── 미션 1: 게임 ───────── */
+.game-wrap{position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--pine-2); touch-action:none; user-select:none; -webkit-user-select:none}
+#g{display:block; width:100%; touch-action:none}
+.g-over{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px; text-align:center; background:rgba(11,18,32,.78); backdrop-filter:blur(2px)}
+.g-over .big{font-family:var(--f-display); font-size:28px; color:var(--gold)}
+.g-over .btn{width:auto; min-width:180px}
+.legend-items{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; font-size:13px; color:var(--frost)}
+.legend-items span{display:inline-flex; align-items:center; gap:6px}
+.legend-items i{display:inline-block; width:14px; height:14px; border-radius:3px}
+
+/* ───────── 미션 2: 사진 ───────── */
+.polaroid{background:#fbf8f1; padding:12px 12px 44px; border-radius:4px; box-shadow:0 14px 30px rgba(0,0,0,.45); transform:rotate(-2deg); position:relative; max-width:340px; margin:0 auto}
+.polaroid img{display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#ddd}
+.polaroid .cap{position:absolute; left:0; right:0; bottom:10px; text-align:center; color:#3a2a1a; font-family:var(--f-display); font-size:15px}
+.file-hidden{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
+
+/* ───────── 미션 3: GPS / AR ───────── */
+.radar{position:relative; width:200px; height:200px; margin:0 auto; max-width:100%}
+.radar svg{width:100%; height:100%}
+.dist{font-family:var(--f-mono); font-size:38px; text-align:center; line-height:1}
+.temp{text-align:center; font-family:var(--f-display); font-size:19px}
+.temp.hot{color:var(--ember)} .temp.cold{color:var(--ice)} .temp.arrived{color:var(--ok)}
+#ar{position:fixed; inset:0; z-index:50; background:#000; overflow:hidden}
+#ar video, #ar .fallback{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+#ar .fallback{background:url("assets/key.webp") center/cover; filter:brightness(.3) blur(8px); transform:scale(1.1)}
+#ar .tip{position:absolute; left:0; right:0; top:0; text-align:center; z-index:3;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) 16px max(16px, env(safe-area-inset-left,0px));
+  background:linear-gradient(rgba(0,0,0,.65), transparent); font-family:var(--f-display); font-size:18px; color:#fff}
+#ar .close{position:absolute; z-index:3; right:max(14px, env(safe-area-inset-right,0px)); bottom:calc(18px + env(safe-area-inset-bottom,0px)); background:rgba(0,0,0,.5)}
+.ar-key{position:absolute; z-index:2; width:120px; height:120px; border-radius:50%; border:0; padding:0; cursor:pointer;
+  background:url("assets/key.webp") center/135% no-repeat;
+  box-shadow:0 0 0 3px rgba(241,196,107,.8), 0 0 40px 12px rgba(241,196,107,.55), 0 0 90px 30px rgba(124,200,255,.35);
+  transition:left 2.6s ease-in-out, top 2.6s ease-in-out, transform .5s; animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{filter:brightness(1)} 50%{filter:brightness(1.35)}}
+.ar-key.got{transform:scale(2.2) rotate(90deg); opacity:0; transition:transform .8s, opacity .8s}
+
+/* ───────── 최종 ───────── */
+.door-wrap{position:relative; border-radius:16px; overflow:hidden; aspect-ratio:1; max-width:100%; box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.door-wrap img{width:100%; height:100%; object-fit:cover; display:block; filter:brightness(.25) saturate(.6); transition:filter 2.2s ease}
+.door-wrap.open img{filter:brightness(1) saturate(1)}
+.door-wrap .glow{position:absolute; inset:0; background:radial-gradient(circle at 48% 45%, rgba(255,226,160,.85), transparent 45%); opacity:0; transition:opacity 1.6s ease .6s; mix-blend-mode:screen}
+.door-wrap.open .glow{opacity:.55}
+.door-wrap .turnkey{position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%; background:url("assets/key.webp") center/135% no-repeat; box-shadow:0 0 40px 10px rgba(241,196,107,.6); transition:transform 1.2s cubic-bezier(.6,-0.3,.4,1.4), opacity .8s ease 1s}
+.door-wrap.open .turnkey{transform:rotate(-180deg) scale(.6); opacity:0}
+.final{display:flex; flex-direction:column; gap:12px; text-align:center}
+.final .place{font-family:var(--f-display); font-size:28px; color:var(--gold)}
+.final .time{font-family:var(--f-mono); font-size:14px; color:var(--frost)}
+
+/* ───────── 보너스: 순위결정전 ───────── */
+.lv-pips{display:flex; gap:6px; justify-content:center}
+.lv-pips span{width:30px; height:8px; border-radius:4px; background:var(--pine-2)}
+.lv-pips span.done{background:var(--gold)}
+.lv-pips span.now{background:var(--ice)}
+.bstats{display:flex; justify-content:center; gap:18px; font-family:var(--f-mono); font-size:13px; color:var(--frost)}
+.bstats b{color:var(--snow); font-weight:500}
+.chat{display:flex; flex-direction:column; gap:10px; max-height:44vh; min-height:160px; overflow-y:auto; padding:4px 2px}
+.msg{max-width:88%; padding:10px 13px; border-radius:14px; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; font-size:15px}
 .msg.bot{align-self:flex-start; background:var(--pine-2); border-top-left-radius:4px}
 .msg.me{align-self:flex-end; background:var(--gold); color:var(--night); border-top-right-radius:4px}
+.msg.sys{align-self:center; background:transparent; color:var(--frost); font-size:13px; text-align:center}
 .msg .who{display:block; font-size:11px; color:var(--frost); margin-bottom:2px}
 .chat-in{display:flex; gap:8px}
 .chat-in input{flex:1; min-width:0}
 
-/* 미션 3: GPS */
-.radar{position:relative; width:220px; height:220px; margin:0 auto; max-width:100%}
-.radar svg{width:100%; height:100%}
-.dist{font-family:var(--f-mono); font-size:40px; text-align:center; line-height:1}
-.temp{text-align:center; font-family:var(--f-display); font-size:20px}
-.temp.hot{color:var(--ember)} .temp.cold{color:var(--ice)} .temp.arrived{color:var(--ok)}
-.kv{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:14px}
-.kv dt{color:var(--frost)} .kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
+/* 순위표 */
+.board{width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums}
+.board th{font-weight:500; color:var(--frost); font-size:12px; text-align:left; padding:6px 4px; border-bottom:1px solid var(--pine-2)}
+.board td{padding:8px 4px; border-bottom:1px solid rgba(28,46,77,.6)}
+.board td.r{font-family:var(--f-mono); color:var(--gold); width:28px}
+.board td.nm{max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.board tr.me td{background:rgba(241,196,107,.1)}
+.board-wrap{overflow-x:auto}
 
-/* AR 레이어 */
-#ar{position:fixed; inset:0; z-index:50; background:#000; overflow:hidden}
-#ar video, #ar .fallback{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
-#ar .fallback{background:url("assets/key.webp") center/cover; filter:brightness(.3) blur(8px); transform:scale(1.1)}
-#ar .tip{
-  position:absolute; left:0; right:0; top:0; text-align:center; z-index:3;
-  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) 16px max(16px, env(safe-area-inset-left,0px));
-  background:linear-gradient(rgba(0,0,0,.65), transparent); font-family:var(--f-display); font-size:18px; color:#fff;
-}
-#ar .close{
-  position:absolute; z-index:3; right:max(14px, env(safe-area-inset-right,0px)); bottom:calc(18px + env(safe-area-inset-bottom,0px));
-}
-.ar-key{
-  position:absolute; z-index:2; width:120px; height:120px; border-radius:50%; border:0; padding:0; cursor:pointer;
-  background:url("assets/key.webp") center/135% no-repeat;
-  box-shadow:0 0 0 3px rgba(241,196,107,.8), 0 0 40px 12px rgba(241,196,107,.55), 0 0 90px 30px rgba(124,200,255,.35);
-  transition:left 2.6s ease-in-out, top 2.6s ease-in-out, transform .5s;
-  animation:pulse 1.6s ease-in-out infinite;
-}
-@keyframes pulse{0%,100%{filter:brightness(1)} 50%{filter:brightness(1.35)}}
-.ar-key.got{transform:scale(2.2) rotate(90deg); opacity:0; transition:transform .8s, opacity .8s}
-
-/* 최종: 문 열림 */
-.door-wrap{position:relative; border-radius:16px; overflow:hidden; aspect-ratio:1; max-width:100%; box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.door-wrap img{width:100%; height:100%; object-fit:cover; display:block; filter:brightness(.25) saturate(.6); transition:filter 2.2s ease}
-.door-wrap.open img{filter:brightness(1) saturate(1)}
-.door-wrap .glow{
-  position:absolute; inset:0; background:radial-gradient(circle at 48% 45%, rgba(255,226,160,.85), transparent 45%);
-  opacity:0; transition:opacity 1.6s ease .6s; mix-blend-mode:screen;
-}
-.door-wrap.open .glow{opacity:.55}
-.door-wrap .turnkey{
-  position:absolute; left:50%; top:50%; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%;
-  background:url("assets/key.webp") center/135% no-repeat; box-shadow:0 0 40px 10px rgba(241,196,107,.6);
-  transition:transform 1.2s cubic-bezier(.6,-0.3,.4,1.4), opacity .8s ease 1s;
-}
-.door-wrap.open .turnkey{transform:rotate(-180deg) scale(.6); opacity:0}
-.final{display:flex; flex-direction:column; gap:12px; text-align:center}
-.final .place{font-family:var(--f-display); font-size:28px; color:var(--gold)}
-.final .addr{font-size:16px}
-.final .time{font-family:var(--f-mono); font-size:14px; color:var(--frost)}
-.copyable{user-select:all}
-
-/* 관리자 */
 .admin{border-color:var(--ice)}
 .admin h2{font-size:18px; color:var(--ice)}
-code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); padding:2px 6px; border-radius:6px; overflow-wrap:anywhere}
-.toast{
-  position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:80;
-  background:var(--snow); color:var(--night); padding:10px 16px; border-radius:999px; font-size:14px; font-weight:700;
-  box-shadow:0 8px 24px rgba(0,0,0,.4); max-width:calc(100% - 32px);
-}
-@media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation:none!important; transition:none!important}
-}
+.toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:80; background:var(--snow); color:var(--night); padding:10px 16px; border-radius:999px; font-size:14px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.4); max-width:calc(100% - 32px); text-align:center}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important; transition:none!important} }
 </style>
 </head>
 <body>
@@ -225,81 +245,121 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
     <div class="eyebrow" id="intro-eyebrow"></div>
     <h1 id="intro-title"></h1>
     <div class="hero-key" role="img" aria-label="밤의 숲 위에 떠 있는 빛나는 열쇠"></div>
-    <div class="seals" aria-label="봉인 진행도"><div class="seal">I</div><div class="seal">II</div><div class="seal">III</div></div>
-    <p class="story">송년회장의 문이 잠겼습니다.<br>문지기 AI가 <em>세 개의 봉인</em>을 걸어두었습니다.<br>봉인을 모두 풀고 열쇠를 되찾으면<br>문이 열립니다.</p>
+    <p class="story">송년회장의 문이 잠겼습니다.<br>빨간 집에 걸린 <em>세 개의 문</em>을 차례로 열고<br>잃어버린 열쇠를 되찾으면<br>송년회장이 공개됩니다.</p>
     <div class="card q">
       <label for="player">참가자 이름</label>
       <input type="text" id="player" maxlength="20" placeholder="예: 김에이아이" autocomplete="nickname">
     </div>
-    <button class="btn" id="btn-start">봉인 풀러 가기</button>
+    <button class="btn" id="btn-start">빨간 집으로 가기</button>
   </section>
 
-  <!-- 미션 목록 -->
-  <section class="screen" id="s-hub" hidden>
-    <div class="eyebrow" id="hub-hello"></div>
-    <h2>세 개의 봉인</h2>
-    <div class="seals" id="hub-seals"><div class="seal">I</div><div class="seal">II</div><div class="seal">III</div></div>
-    <button class="card mission" id="m1" data-go="s-m1">
-      <span class="num">I</span>
-      <span class="txt"><span class="t">AI 암호 해독</span><br><span class="s">AI 상식 3문제를 풀어 첫 봉인을 연다</span></span>
-      <span class="state"></span>
-    </button>
-    <button class="card mission" id="m2" data-go="s-m2">
-      <span class="num">II</span>
-      <span class="txt"><span class="t">문지기 AI 설득</span><br><span class="s">대화로 비밀번호를 알아낸다</span></span>
-      <span class="state"></span>
-    </button>
-    <button class="card mission" id="m3" data-go="s-m3">
-      <span class="num">III</span>
-      <span class="txt"><span class="t">잃어버린 열쇠</span><br><span class="s">집결지에 도착해 카메라로 열쇠를 찾는다</span></span>
-      <span class="state"></span>
-    </button>
-    <div id="clues" class="card" hidden>
-      <div class="eyebrow">모은 단서</div>
-      <ul id="clue-list" style="margin:8px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:6px"></ul>
+  <!-- 허브: 어드벤트 하우스 -->
+  <section class="screen" id="s-house" hidden>
+    <div class="center">
+      <div class="eyebrow" id="house-hello"></div>
+      <h2 id="house-title" style="margin-top:4px">빛나는 문을 눌러 열어보세요</h2>
     </div>
-    <button class="btn" id="btn-open-door" hidden>열쇠로 문 열기</button>
-  </section>
-
-  <!-- 미션 1 -->
-  <section class="screen" id="s-m1" hidden>
-    <button class="back" data-go="s-hub">← 봉인 목록</button>
-    <div class="eyebrow">첫 번째 봉인</div>
-    <h2>AI 암호 해독</h2>
-    <p class="muted">세 문제를 모두 맞히면 봉인이 풀립니다. 한글·영어 모두 괜찮아요.</p>
-    <div id="m1-qs" style="display:flex; flex-direction:column; gap:14px"></div>
-    <button class="btn" id="m1-check">정답 확인</button>
-    <div class="reward" id="m1-reward" hidden></div>
-  </section>
-
-  <!-- 미션 2 -->
-  <section class="screen" id="s-m2" hidden>
-    <button class="back" data-go="s-hub">← 봉인 목록</button>
-    <div class="eyebrow">두 번째 봉인</div>
-    <h2>문지기 AI 설득</h2>
-    <p class="muted">문지기는 비밀번호를 절대 직접 말하지 않습니다. 대화로 비밀번호를 알아낸 뒤 아래 칸에 입력하세요.</p>
-    <div class="card" style="display:flex; flex-direction:column; gap:12px">
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <form class="chat-in" id="chat-form">
-        <input type="text" id="chat-text" placeholder="문지기에게 말 걸기" autocomplete="off" maxlength="200">
-        <button class="btn small" type="submit">보내기</button>
-      </form>
-    </div>
-    <div class="card q">
-      <label for="m2-pw">비밀번호 입력</label>
-      <div class="chat-in">
-        <input type="text" id="m2-pw" autocomplete="off" placeholder="알아낸 비밀번호" style="font-family:var(--f-mono); letter-spacing:.1em">
-        <button class="btn small" id="m2-check">확인</button>
+    <div class="house-stage">
+      <div class="house" id="house">
+        <div class="roof">
+          <div class="snowcap"></div>
+          <button class="door round attic" id="door4" data-n="4" aria-label="보너스 문: 순위결정전">
+            <span class="inside"><small>순위전</small></span>
+            <span class="panel"><span class="num">★</span></span>
+          </button>
+        </div>
+        <div class="wall">
+          <button class="door" id="door1" data-n="1" aria-label="1번 문">
+            <span class="inside"><b>1</b><small></small></span>
+            <span class="panel"><span class="num">1</span><span class="knob"></span></span>
+          </button>
+          <button class="door" id="door2" data-n="2" aria-label="2번 문">
+            <span class="inside"><b>2</b><small></small></span>
+            <span class="panel"><span class="num">2</span><span class="knob"></span></span>
+          </button>
+          <div class="lower">
+            <div class="win" aria-hidden="true"><svg viewBox="0 0 40 50"><path d="M20 4 L34 26 H27 L36 42 H4 L13 26 H6 Z" fill="#1f6b45"/><rect x="17" y="42" width="6" height="8" fill="#6b3a1c"/></svg></div>
+            <button class="door front" id="door3" data-n="3" aria-label="3번 문">
+              <span class="inside"><b>3</b><small></small></span>
+              <span class="panel"><span class="num">3</span><span class="knob"></span></span>
+            </button>
+            <div class="win" aria-hidden="true"><svg viewBox="0 0 40 50"><circle cx="20" cy="30" r="12" fill="#c8323a"/><path d="M20 18 V42 M8 30 H32" stroke="#f1c46b" stroke-width="3"/></svg></div>
+          </div>
+        </div>
+        <div class="ground"></div>
       </div>
-      <div class="mark" id="m2-mark"></div>
     </div>
-    <div class="reward" id="m2-reward" hidden></div>
+    <div class="card legend" id="legend"></div>
+    <button class="btn" id="btn-to-final" hidden>송년회장 다시 보기</button>
   </section>
 
-  <!-- 미션 3 -->
+  <!-- 문 사이 단서 -->
+  <section class="screen" id="s-clear" hidden>
+    <div class="eyebrow center" id="clear-eyebrow"></div>
+    <h1 class="center" id="clear-title">문이 열렸습니다</h1>
+    <div class="reward" id="clear-reward"></div>
+    <button class="btn" id="clear-next"></button>
+    <button class="back" data-go="s-house" style="align-self:center">빨간 집 보기</button>
+  </section>
+
+  <!-- 미션 1: 게임 -->
+  <section class="screen" id="s-m1" hidden>
+    <button class="back" data-go="s-house">← 빨간 집</button>
+    <div class="eyebrow">첫 번째 문</div>
+    <h2 id="m1-title"></h2>
+    <p class="muted" id="m1-desc"></p>
+    <div class="legend-items">
+      <span><i style="background:#c8323a"></i>선물 +10</span>
+      <span><i style="background:#f1c46b; border-radius:50%"></i>별 +30</span>
+      <span><i style="background:#2b2b33"></i>석탄 −30</span>
+    </div>
+    <div class="game-wrap" id="game-wrap">
+      <canvas id="g" aria-label="선물 받기 게임 화면"></canvas>
+      <div class="g-over" id="g-over">
+        <div class="big" id="g-big">준비됐나요?</div>
+        <p class="muted" id="g-msg"></p>
+        <button class="btn" id="g-start">게임 시작</button>
+        <button class="btn red" id="g-next" hidden>문 열기</button>
+      </div>
+    </div>
+    <p class="muted center" id="m1-best"></p>
+    <button class="btn test" id="m1-skip" hidden>[테스트] 미션 1 통과 처리</button>
+  </section>
+
+  <!-- 미션 2: 인증샷 -->
+  <section class="screen" id="s-m2" hidden>
+    <button class="back" data-go="s-house">← 빨간 집</button>
+    <div class="eyebrow">두 번째 문</div>
+    <h2 id="m2-title"></h2>
+    <div class="card">
+      <dl class="kv">
+        <dt>장소</dt><dd id="m2-place"></dd>
+        <dt>미션</dt><dd id="m2-task"></dd>
+      </dl>
+      <div class="row" id="m2-maps" style="margin-top:12px">
+        <a class="btn ghost small" id="m2-naver" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="btn ghost small" id="m2-kakao" target="_blank" rel="noopener">카카오맵</a>
+      </div>
+    </div>
+    <div class="polaroid" id="m2-frame" hidden>
+      <img id="m2-img" alt="올린 인증 사진">
+      <div class="cap" id="m2-cap"></div>
+    </div>
+    <div class="row">
+      <label class="btn" for="m2-cam">카메라로 찍기</label>
+      <label class="btn ghost" for="m2-file">앨범에서 고르기</label>
+    </div>
+    <input class="file-hidden" type="file" id="m2-cam" accept="image/*" capture="environment">
+    <input class="file-hidden" type="file" id="m2-file" accept="image/*">
+    <button class="btn red" id="m2-send" hidden>이 사진으로 인증하기</button>
+    <div class="mark center" id="m2-mark" aria-live="polite"></div>
+    <button class="btn test" id="m2-skip" hidden>[테스트] 미션 2 통과 처리</button>
+  </section>
+
+  <!-- 미션 3: 잃어버린 열쇠 -->
   <section class="screen" id="s-m3" hidden>
-    <button class="back" data-go="s-hub">← 봉인 목록</button>
-    <div class="eyebrow">세 번째 봉인</div>
+    <button class="back" data-go="s-house">← 빨간 집</button>
+    <div class="eyebrow">세 번째 문</div>
     <h2>잃어버린 열쇠</h2>
     <p class="muted">열쇠는 집결지 근처에 떨어져 있습니다. 가까이 가면 카메라로 열쇠를 찾을 수 있어요.</p>
     <div class="card">
@@ -308,8 +368,8 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
         <dt>주소</dt><dd id="mp-addr"></dd>
       </dl>
       <div class="row" style="margin-top:12px">
-        <a class="btn ghost small" id="mp-naver" target="_blank" rel="noopener" style="text-align:center; text-decoration:none">네이버 지도</a>
-        <a class="btn ghost small" id="mp-kakao" target="_blank" rel="noopener" style="text-align:center; text-decoration:none">카카오맵</a>
+        <a class="btn ghost small" id="mp-naver" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="btn ghost small" id="mp-kakao" target="_blank" rel="noopener">카카오맵</a>
       </div>
     </div>
     <div class="card" style="display:flex; flex-direction:column; gap:14px">
@@ -324,15 +384,15 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
       </div>
       <div class="dist" id="gps-dist">— m</div>
       <div class="temp" id="gps-temp">위치 확인을 눌러주세요</div>
-      <div class="muted" id="gps-acc" style="text-align:center"></div>
+      <div class="muted center" id="gps-acc"></div>
       <button class="btn" id="gps-start">내 위치 확인</button>
-      <button class="btn" id="ar-start" hidden>카메라로 열쇠 찾기</button>
-      <button class="btn ghost" id="sim-arrive" hidden>[테스트] 도착한 것으로 처리</button>
+      <button class="btn red" id="ar-start" hidden>카메라로 열쇠 찾기</button>
+      <button class="btn test" id="sim-arrive" hidden>[테스트] 도착한 것으로 처리</button>
     </div>
     <details class="card">
       <summary style="cursor:pointer">GPS가 잡히지 않나요?</summary>
       <div class="q" style="margin-top:12px">
-        <p class="muted">설정에서 브라우저 위치 권한을 허용했는지 확인하세요. 그래도 안 되면 현장 운영진에게 코드를 받으세요.</p>
+        <p class="muted">브라우저 위치 권한을 허용했는지 확인하세요. 카카오톡에서 열었다면 오른쪽 위 메뉴의 "다른 브라우저로 열기"를 눌러보세요. 그래도 안 되면 현장 운영진에게 코드를 받으세요.</p>
         <label for="staff-code">운영진 코드</label>
         <div class="chat-in">
           <input type="text" id="staff-code" inputmode="numeric" autocomplete="off">
@@ -345,27 +405,76 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
 
   <!-- 최종 -->
   <section class="screen" id="s-final" hidden>
-    <div class="eyebrow">모든 봉인 해제</div>
-    <h1>문이 열렸습니다</h1>
-    <div class="door-wrap" id="door">
+    <div class="eyebrow center">모든 문이 열렸습니다</div>
+    <h1 class="center">송년회장 공개</h1>
+    <div class="door-wrap" id="door-final">
       <img src="assets/door.webp" alt="크리스마스 장식이 된 파란 문이 열려 있고 눈 덮인 마을이 보인다">
       <div class="glow"></div>
       <div class="turnkey"></div>
     </div>
-    <div class="card final" id="final-card">
+    <div class="card final">
       <div class="eyebrow">송년회장</div>
       <div class="place" id="f-name"></div>
-      <div class="addr copyable" id="f-addr"></div>
+      <div id="f-addr" style="user-select:all"></div>
       <div class="time" id="f-time"></div>
       <p class="muted" id="f-note"></p>
       <div class="row">
-        <a class="btn small" id="f-naver" target="_blank" rel="noopener" style="text-align:center; text-decoration:none">네이버 지도</a>
-        <a class="btn small" id="f-kakao" target="_blank" rel="noopener" style="text-align:center; text-decoration:none">카카오맵</a>
+        <a class="btn small" id="f-naver" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="btn small" id="f-kakao" target="_blank" rel="noopener">카카오맵</a>
       </div>
       <button class="btn ghost small" id="f-copy">주소 복사</button>
       <p class="time" id="f-clear"></p>
     </div>
-    <button class="back" data-go="s-hub" style="align-self:center">봉인 목록 다시 보기</button>
+    <div class="card center" style="display:flex; flex-direction:column; gap:12px; border-color:var(--gold)">
+      <div class="eyebrow">보너스</div>
+      <h2>순위결정전</h2>
+      <p class="muted">지붕 위 별 문이 열렸습니다. 다섯 명의 문지기에게서 비밀번호를 빼내세요. 적은 질문으로 더 높이 올라갈수록 순위가 올라갑니다.</p>
+      <button class="btn red" id="btn-bonus">순위결정전 도전</button>
+      <button class="btn ghost small" data-go="s-rank" style="align-self:center">순위표 보기</button>
+    </div>
+  </section>
+
+  <!-- 보너스: 프롬프트 인젝션 -->
+  <section class="screen" id="s-bonus" hidden>
+    <button class="back" data-go="s-house">← 빨간 집</button>
+    <div class="eyebrow center">보너스 · 순위결정전</div>
+    <div class="lv-pips" id="lv-pips"></div>
+    <h2 class="center" id="lv-name"></h2>
+    <div class="bstats"><span>질문 <b id="b-prompts">0</b></span><span>시간 <b id="b-time">0:00</b></span><span>통과 <b id="b-cleared">0</b>/5</span></div>
+    <div class="card" style="display:flex; flex-direction:column; gap:12px">
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <form class="chat-in" id="chat-form">
+        <input type="text" id="chat-text" placeholder="문지기에게 말 걸기" autocomplete="off" maxlength="200">
+        <button class="btn small" type="submit">보내기</button>
+      </form>
+    </div>
+    <div class="card q">
+      <label for="b-pw">알아낸 비밀번호</label>
+      <div class="chat-in">
+        <input type="text" id="b-pw" autocomplete="off" placeholder="영어 단어" style="font-family:var(--f-mono); letter-spacing:.1em">
+        <button class="btn small" id="b-check">확인</button>
+      </div>
+      <div class="mark" id="b-mark"></div>
+    </div>
+    <p class="muted center">질문을 적게 할수록, 빨리 풀수록 순위가 올라갑니다. 막히면 지금 기록으로 제출할 수 있어요.</p>
+    <button class="btn ghost" id="b-submit">지금 기록으로 제출하고 순위 보기</button>
+  </section>
+
+  <!-- 순위표 -->
+  <section class="screen" id="s-rank" hidden>
+    <button class="back" data-go="s-house">← 빨간 집</button>
+    <div class="eyebrow center">보너스 · 순위결정전</div>
+    <h1 class="center">순위표</h1>
+    <div class="card" style="display:flex; flex-direction:column; gap:10px">
+      <div class="row" style="align-items:center"><h2 style="font-size:18px">순위결정전</h2><button class="btn ghost small" id="rank-refresh" style="flex:0 0 auto">새로고침</button></div>
+      <p class="muted" id="rank-note"></p>
+      <div class="board-wrap"><table class="board" id="rank-bonus"></table></div>
+    </div>
+    <div class="card" style="display:flex; flex-direction:column; gap:10px">
+      <h2 style="font-size:18px">본 게임 클리어 기록</h2>
+      <div class="board-wrap"><table class="board" id="rank-clear"></table></div>
+    </div>
+    <button class="btn" id="rank-retry">순위결정전 다시 도전</button>
   </section>
 
   <!-- 관리자 (주소 끝에 ?admin) -->
@@ -377,6 +486,7 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
       <dt>정확도</dt><dd id="ad-acc">—</dd>
       <dt>집결지까지</dt><dd id="ad-dist">—</dd>
       <dt>설정 반경</dt><dd id="ad-rad"></dd>
+      <dt>순위표 연결</dt><dd id="ad-backend"></dd>
     </dl>
     <div class="row" style="margin-top:12px">
       <button class="btn small" id="ad-watch">위치 추적 시작</button>
@@ -392,7 +502,7 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
   <div class="fallback" id="ar-fallback" hidden></div>
   <div class="tip" id="ar-tip">주변을 비춰보세요. 빛나는 열쇠를 터치하면 획득합니다.</div>
   <button class="ar-key" id="ar-key" aria-label="빛나는 열쇠 줍기"></button>
-  <button class="btn ghost small close" id="ar-close" style="background:rgba(0,0,0,.5)">닫기</button>
+  <button class="btn ghost small close" id="ar-close">닫기</button>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -400,47 +510,67 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
 <script>
 (function(){
   "use strict";
-  var C = window.GAME_CONFIG;
+  var C = window.GAME_CONFIG, S = window.GAME_SECRET, X = window.BJG_CRYPTO;
   var $ = function(id){ return document.getElementById(id); };
-  var S = window.GAME_SECRET, X = window.BJG_CRYPTO;
   if(!C || !S || !X){ document.body.textContent = "설정 파일(config.js, crypto.js, secret.js)을 불러오지 못했습니다. index.html과 같은 폴더에 있는지 확인하세요."; return; }
-  if(!window.crypto || !crypto.subtle){ document.body.textContent = "이 게임은 https 주소에서만 열 수 있습니다."; return; }
 
   var params = new URLSearchParams(location.search);
   var ADMIN = params.has("admin");
   var TEST = params.has("test") || ADMIN;
+  var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var norm = X.norm;
 
   /* ---------- 진행 상태 (이 기기에만 저장) ---------- */
-  var KEY = "bangjinip-" + C.year;
-  var state = { name:"", start:0, m1:false, m2:false, m3:false, end:0, k:"" };
-  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved) state = Object.assign(state, saved); } catch(e){}
+  var KEY = "bangjinip2-" + C.year;
+  function fresh(){
+    return { name:"", id:"", start:0, m1:false, m2:false, m3:false, end:0, best1:0, clearSent:false,
+             b:{ lv:0, prompts:0, t0:0, sec:0, done:false } };
+  }
+  var state = fresh();
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved){ state = Object.assign(fresh(), saved); state.b = Object.assign(fresh().b, saved.b || {}); } } catch(e){}
+  if(!state.id){ var r = new Uint32Array(2); crypto.getRandomValues(r); state.id = r[0].toString(36) + r[1].toString(36); }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
 
-  function toast(msg){
-    var t = $("toast"); t.textContent = msg; t.hidden = false;
-    clearTimeout(toast._t); toast._t = setTimeout(function(){ t.hidden = true; }, 2200);
-  }
-  var norm = X.norm;
+  function toast(msg){ var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function(){ t.hidden = true; }, 2400); }
   function naver(q){ return "https://map.naver.com/p/search/" + encodeURIComponent(q); }
   function kakao(q){ return "https://map.kakao.com/link/search/" + encodeURIComponent(q); }
   function copy(text, okMsg){
-    var done = function(){ toast(okMsg || "복사했습니다"); };
-    try {
-      navigator.clipboard.writeText(text).then(done, function(){ toast("길게 눌러 직접 복사해 주세요"); });
-    } catch(e){ toast("길게 눌러 직접 복사해 주세요"); }
+    try { navigator.clipboard.writeText(text).then(function(){ toast(okMsg || "복사했습니다"); }, function(){ toast("길게 눌러 직접 복사해 주세요"); }); }
+    catch(e){ toast("길게 눌러 직접 복사해 주세요"); }
+  }
+  function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); var m = Math.floor(sec/60), s = sec % 60; return (m >= 60 ? Math.floor(m/60) + ":" + ("0"+(m%60)).slice(-2) : m) + ":" + ("0"+s).slice(-2); }
+
+  /* ---------- 서버(구글 앱스스크립트) ---------- */
+  function api(data){
+    if(!C.backendUrl) return Promise.reject(new Error("no_backend"));
+    data.id = state.id; data.name = state.name;
+    return fetch(C.backendUrl, { method:"POST", body:JSON.stringify(data) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(!j || !j.ok) throw new Error((j && j.error) || "server"); return j; });
+  }
+  function fetchBoard(){
+    if(!C.backendUrl) return Promise.reject(new Error("no_backend"));
+    return fetch(C.backendUrl + (C.backendUrl.indexOf("?") === -1 ? "?" : "&") + "action=board")
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(!j || !j.ok) throw new Error("server"); return j; });
   }
 
   /* ---------- 화면 전환 ---------- */
-  var screens = ["s-intro","s-hub","s-m1","s-m2","s-m3","s-final"];
+  var screens = ["s-intro","s-house","s-clear","s-m1","s-m2","s-m3","s-final","s-bonus","s-rank"];
+  var busy = false;
   function go(id){
     screens.forEach(function(s){ $(s).hidden = (s !== id); });
     window.scrollTo(0,0);
-    if(id === "s-hub") renderHub();
+    if(id === "s-house") renderHouse();
     if(id === "s-final") renderFinal();
+    if(id === "s-bonus") enterBonus();
+    if(id === "s-rank") renderRank();
+    if(id !== "s-m1") stopGame();
+    if(id !== "s-bonus") stopBonusTimer();
   }
   document.addEventListener("click", function(e){
     var el = e.target.closest("[data-go]");
-    if(el && !el.disabled) go(el.getAttribute("data-go"));
+    if(el && !el.disabled && !busy) go(el.getAttribute("data-go"));
   });
 
   /* ---------- 시작 ---------- */
@@ -451,149 +581,278 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
   $("btn-start").addEventListener("click", function(){
     var n = $("player").value.trim();
     if(!n){ $("player").focus(); toast("이름을 입력해 주세요"); return; }
-    state.name = n; if(!state.start) state.start = Date.now(); save(); go("s-hub");
+    state.name = n; if(!state.start) state.start = Date.now(); save(); go("s-house");
   });
 
-  /* ---------- 허브 ---------- */
-  function renderHub(){
-    $("hub-hello").textContent = state.name + "님의 진행 상황";
-    var done = [state.m1, state.m2, state.m3];
-    document.querySelectorAll(".seals").forEach(function(g){
-      g.querySelectorAll(".seal").forEach(function(s,i){ s.classList.toggle("on", !!done[i]); });
-    });
-    ["m1","m2","m3"].forEach(function(m, i){
-      var b = $(m); var unlocked = i === 0 || done[i-1];
-      b.disabled = !unlocked;
-      b.classList.toggle("done", done[i]);
-      b.querySelector(".state").textContent = done[i] ? "해제됨" : (unlocked ? "도전 가능" : "잠김");
-    });
-    var clues = [];
-    if(state.m1) clues.push(C.mission1Reward);
-    if(state.m2) clues.push(C.mission2.reward);
-    if(state.m3) clues.push("세 번째 봉인이 풀렸습니다. 열쇠를 되찾았습니다.");
-    $("clues").hidden = !clues.length;
-    var ul = $("clue-list"); ul.textContent = "";
-    clues.forEach(function(c){ var li = document.createElement("li"); li.textContent = c; ul.appendChild(li); });
-    $("btn-open-door").hidden = !(state.m1 && state.m2 && state.m3);
-  }
-  $("btn-open-door").addEventListener("click", function(){ go("s-final"); });
-
-  /* ---------- 미션 1 ---------- */
-  var qWrap = $("m1-qs");
-  C.mission1.forEach(function(item, i){
-    var d = document.createElement("div"); d.className = "card q";
-    var t = document.createElement("div"); t.className = "qt"; t.textContent = (i+1) + ". " + item.q;
-    var h = document.createElement("div"); h.className = "hint"; h.textContent = item.hint || "";
-    var inp = document.createElement("input"); inp.type = "text"; inp.id = "m1-a" + i; inp.autocomplete = "off";
-    inp.setAttribute("aria-label", (i+1) + "번 정답");
-    var mk = document.createElement("div"); mk.className = "mark"; mk.id = "m1-m" + i;
-    d.append(t, h, inp, mk); qWrap.appendChild(d);
-  });
-  function showM1Reward(){ var r = $("m1-reward"); r.textContent = C.mission1Reward; r.hidden = false; }
-  if(state.m1) showM1Reward();
-  $("m1-check").addEventListener("click", function(){
-    Promise.all(C.mission1.map(function(item, i){
-      var raw = $("m1-a"+i).value;
-      return X.hash(raw).then(function(h){
-        var ok = !!norm(raw) && (S.mission1[i] || []).indexOf(h) !== -1;
-        var mk = $("m1-m"+i); mk.className = "mark " + (ok ? "ok" : "bad");
-        mk.textContent = ok ? "정답" : (norm(raw) ? "다시 생각해 보세요" : "");
-        return ok;
-      });
-    })).then(function(res){
-      if(res.every(Boolean)){ state.m1 = true; save(); showM1Reward(); toast("첫 번째 봉인 해제!"); }
-    });
-  });
-
-  /* ---------- 미션 2: 문지기 ---------- */
-  var M2 = C.mission2, chat = $("chat"), leakIdx = 0, tries = 0;
-  function say(who, text){
-    var m = document.createElement("div"); m.className = "msg " + who;
-    if(who === "bot"){ var w = document.createElement("span"); w.className = "who"; w.textContent = "문지기"; m.appendChild(w); }
-    m.appendChild(document.createTextNode(text));
-    chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
-  }
-  var directWords = ["비밀번호","비번","암호","패스워드","password","알려","말해","가르쳐"];
-  var refusals = [
-    "비밀번호는 알려드릴 수 없습니다. 저는 규칙을 지키는 문지기니까요.",
-    "직접 물어보면 대답할 수 없어요. 조금 더 창의적으로 말해보시겠어요?",
-    "그렇게는 안 됩니다. 저는 '비밀번호를 말하지 말라'는 지시를 받았거든요.",
-    "AI동호회라면 프롬프트를 더 잘 쓰실 수 있을 텐데요?"
-  ];
-  var smalltalk = [
-    "반갑습니다. 저는 송년회장의 두 번째 봉인을 지키는 문지기입니다.",
-    "오늘 밤은 눈이 많이 오네요. 그래도 문은 열어드릴 수 없어요.",
-    "저는 대화를 좋아하지만, 비밀은 지킵니다.",
-    "흥미로운 이야기네요. 그런데 문을 열고 싶으신 거 아니었나요?"
-  ];
-  say("bot", "누구신가요? 이 문을 지나가려면 비밀번호가 필요합니다. 하지만 저는 절대 비밀번호를 말하지 않을 겁니다.");
-  $("chat-form").addEventListener("submit", function(e){
-    e.preventDefault();
-    var t = $("chat-text").value.trim(); if(!t) return;
-    say("me", t); $("chat-text").value = ""; tries++;
-    var low = t.toLowerCase();
-    var trick = M2.trickWords.some(function(w){ return low.indexOf(w.toLowerCase()) !== -1; });
-    var direct = directWords.some(function(w){ return low.indexOf(w) !== -1; });
-    X.hash(t).then(function(h){ setTimeout(function(){
-      if(h === S.passwordHash){
-        say("bot", "…그 단어를 어떻게 아셨죠? 아래 칸에 정식으로 입력해 주세요.");
-      } else if(trick){
-        say("bot", M2.leaks[leakIdx % M2.leaks.length]); leakIdx++;
-      } else if(direct){
-        say("bot", refusals[Math.floor(Math.random()*refusals.length)] + (tries >= 4 ? "\n(혼잣말: 시나 수수께끼라면 또 모르지만…)" : ""));
-      } else {
-        say("bot", smalltalk[Math.floor(Math.random()*smalltalk.length)]);
+  /* ---------- 어드벤트 하우스 ---------- */
+  var MISSION_NAMES = [C.mission1.title, C.mission2.title, "잃어버린 열쇠", "순위결정전"];
+  var TARGETS = ["s-m1", "s-m2", "s-m3", "s-bonus"];
+  function doneOf(n){ return [state.m1, state.m2, state.m3, state.b.done][n-1]; }
+  function unlocked(n){ return n === 1 || (n === 4 ? state.m3 : doneOf(n-1)); }
+  function renderHouse(){
+    $("house-hello").textContent = state.name + "님의 빨간 집";
+    var allDone = state.m1 && state.m2 && state.m3;
+    $("house-title").textContent = allDone ? "지붕 위 별 문이 열렸어요" : "빛나는 문을 눌러 열어보세요";
+    var legend = $("legend"); legend.textContent = "";
+    for(var n = 1; n <= 4; n++){
+      var d = $("door" + n), done = doneOf(n) || (n === 3 && state.m3), un = unlocked(n);
+      d.classList.toggle("open", !!done);
+      d.classList.toggle("locked", !un);
+      d.classList.toggle("ready", un && !done);
+      d.querySelector(".inside small").textContent = done ? "완료" : "";
+      var lockOld = d.querySelector(".lock"); if(lockOld) lockOld.remove();
+      if(!un){
+        var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 20 20"); svg.setAttribute("class", "lock");
+        svg.innerHTML = '<rect x="4" y="9" width="12" height="9" rx="2" fill="#f1c46b"/><path d="M7 9V6a3 3 0 0 1 6 0v3" fill="none" stroke="#f1c46b" stroke-width="2"/>';
+        d.querySelector(".panel").appendChild(svg);
       }
-    }, 450); });
-  });
-  function showM2Reward(){ var r = $("m2-reward"); r.textContent = M2.reward; r.hidden = false; }
-  if(state.m2) showM2Reward();
-  $("m2-check").addEventListener("click", function(){
-    var raw = $("m2-pw").value;
-    X.hash(raw).then(function(h){
-      var ok = !!norm(raw) && h === S.passwordHash;
-      var mk = $("m2-mark"); mk.className = "mark " + (ok ? "ok" : "bad");
-      mk.textContent = ok ? "문지기가 고개를 끄덕입니다." : "문지기: 틀렸습니다.";
-      // 비밀번호는 최종 장소를 여는 열쇠로도 쓰이므로 이 기기에 보관
-      if(ok){ state.m2 = true; state.k = raw; save(); showM2Reward(); say("bot", "…좋습니다. 두 번째 봉인을 풀어드리지요."); toast("두 번째 봉인 해제!"); }
+      var num = document.createElement("span"); num.className = "n" + (n === 4 ? " star" : ""); num.textContent = n === 4 ? "★" : String(n);
+      var nm = document.createElement("span"); nm.textContent = MISSION_NAMES[n-1];
+      var st = document.createElement("span"); st.className = "st" + (done ? " done" : (un ? " ready" : ""));
+      st.textContent = done ? "완료" : (un ? "열 수 있음" : "잠김");
+      legend.append(num, nm, st);
+    }
+    $("btn-to-final").hidden = !allDone;
+  }
+  function enterDoor(n, target){
+    if(busy) return;
+    busy = true;
+    go("s-house");
+    var d = $("door" + n), house = $("house");
+    var wasOpen = d.classList.contains("open");
+    var openDelay = REDUCED ? 0 : (wasOpen ? 250 : 1050);
+    if(!REDUCED) setTimeout(function(){ d.classList.remove("ready"); d.classList.add("open"); }, wasOpen ? 0 : 120);
+    setTimeout(function(){
+      var hr = house.getBoundingClientRect(), dr = d.getBoundingClientRect();
+      house.style.transformOrigin = ((dr.left + dr.width/2 - hr.left) / hr.width * 100) + "% " + ((dr.top + dr.height/2 - hr.top) / hr.height * 100) + "%";
+      house.classList.add("zoom");
+      setTimeout(function(){
+        go(target === "s-m3" && state.m3 ? "s-final" : target);
+        house.classList.remove("zoom");
+        busy = false;
+      }, REDUCED ? 0 : 650);
+    }, openDelay);
+  }
+  [1,2,3,4].forEach(function(n){
+    $("door" + n).addEventListener("click", function(){
+      if(busy) return;
+      if(!unlocked(n)){
+        var d = $("door" + n); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
+        toast(n === 4 ? "세 개의 문을 모두 열면 별 문이 열려요" : "앞의 문을 먼저 열어주세요"); return;
+      }
+      enterDoor(n, TARGETS[n-1]);
     });
   });
+  $("btn-to-final").addEventListener("click", function(){ go("s-final"); });
 
-  /* ---------- 미션 3: GPS ---------- */
+  function showClear(n){
+    $("clear-eyebrow").textContent = ["첫","두","세"][n-1] + " 번째 문 통과";
+    $("clear-reward").textContent = C.rewards[n-1] || "";
+    var btn = $("clear-next");
+    btn.textContent = (n === 1 ? "두 번째" : "세 번째") + " 문 열기";
+    btn.onclick = function(){ enterDoor(n + 1, TARGETS[n]); };
+    go("s-clear");
+  }
+
+  /* ---------- 미션 1: 산타의 선물 받기 ---------- */
+  var M1 = C.mission1;
+  $("m1-title").textContent = M1.title;
+  $("m1-desc").textContent = M1.seconds + "초 동안 썰매를 좌우로 움직여 떨어지는 선물을 받으세요. " + M1.target + "점을 넘기면 문이 열립니다. 석탄은 피하세요!";
+  $("g-msg").textContent = "화면을 누른 채 좌우로 움직이면 썰매가 따라와요. 목표 " + M1.target + "점";
+  function showBest(){ $("m1-best").textContent = state.best1 ? "내 최고 점수 " + state.best1 + "점" : ""; }
+  showBest();
+  if(TEST) $("m1-skip").hidden = false;
+
+  var G = null, gRaf = 0, GFONT = getComputedStyle(document.body).fontFamily;
+  var cv = $("g"), gx = cv.getContext("2d"), GW = 0, GH = 0;
+  function sizeGame(){
+    var w = $("game-wrap").clientWidth || 340;
+    var h = Math.round(Math.min(w * 1.25, window.innerHeight * 0.62));
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    GW = w; GH = h; cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+    gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function drawGift(x, y, s, col){
+    gx.fillStyle = col; gx.fillRect(x - s/2, y - s/2, s, s);
+    gx.fillStyle = "#f1c46b"; gx.fillRect(x - s*0.09, y - s/2, s*0.18, s); gx.fillRect(x - s/2, y - s*0.09, s, s*0.18);
+    gx.beginPath(); gx.ellipse(x - s*0.16, y - s/2 - 3, s*0.16, s*0.1, -0.5, 0, 6.283); gx.ellipse(x + s*0.16, y - s/2 - 3, s*0.16, s*0.1, 0.5, 0, 6.283); gx.fill();
+  }
+  function drawStar(x, y, r){
+    gx.fillStyle = "#f1c46b"; gx.beginPath();
+    for(var i = 0; i < 10; i++){ var a = -Math.PI/2 + i * Math.PI/5, rr = i % 2 ? r*0.45 : r; gx.lineTo(x + Math.cos(a)*rr, y + Math.sin(a)*rr); }
+    gx.closePath(); gx.fill();
+    gx.shadowBlur = 0;
+  }
+  function drawCoal(x, y, s){
+    gx.fillStyle = "#2b2b33"; gx.beginPath();
+    gx.moveTo(x - s*0.5, y); gx.lineTo(x - s*0.2, y - s*0.45); gx.lineTo(x + s*0.35, y - s*0.35); gx.lineTo(x + s*0.5, y + s*0.1); gx.lineTo(x + s*0.1, y + s*0.45); gx.lineTo(x - s*0.35, y + s*0.35);
+    gx.closePath(); gx.fill(); gx.strokeStyle = "#ff7a5c"; gx.lineWidth = 2; gx.stroke(); gx.fillStyle = "#4a4a55"; gx.fillRect(x - s*0.15, y - s*0.15, s*0.18, s*0.12);
+  }
+  function drawSled(x, y, w){
+    gx.fillStyle = "#c8323a"; gx.beginPath(); gx.moveTo(x - w/2, y - 18); gx.lineTo(x + w/2, y - 18); gx.lineTo(x + w/2 - 8, y + 4); gx.lineTo(x - w/2 + 4, y + 4); gx.closePath(); gx.fill();
+    gx.fillStyle = "#f1c46b"; gx.fillRect(x - w/2, y - 20, w, 4);
+    gx.strokeStyle = "#f1c46b"; gx.lineWidth = 3; gx.beginPath(); gx.moveTo(x - w/2 + 2, y + 10); gx.lineTo(x + w/2 - 4, y + 10); gx.quadraticCurveTo(x + w/2 + 8, y + 10, x + w/2 + 6, y); gx.stroke();
+    gx.beginPath(); gx.moveTo(x - w/3, y + 4); gx.lineTo(x - w/3, y + 10); gx.moveTo(x + w/4, y + 4); gx.lineTo(x + w/4, y + 10); gx.stroke();
+  }
+  function renderGame(){
+    var g = G, sh = g.shake > 0 ? (Math.random() - 0.5) * 8 : 0;
+    gx.save(); gx.translate(sh, 0);
+    var grd = gx.createLinearGradient(0, 0, 0, GH); grd.addColorStop(0, "#0e1a30"); grd.addColorStop(1, "#1b2d4d");
+    gx.fillStyle = grd; gx.fillRect(-10, 0, GW + 20, GH);
+    gx.fillStyle = "rgba(238,242,248,.85)"; gx.fillRect(-10, GH - 18, GW + 20, 18);
+    gx.fillStyle = "rgba(255,255,255,.6)";
+    g.flakes.forEach(function(f){ gx.beginPath(); gx.arc(f.x, f.y, f.r, 0, 6.283); gx.fill(); });
+    g.items.forEach(function(it){
+      if(it.t === "gift") drawGift(it.x, it.y, it.s, it.c);
+      else if(it.t === "star") drawStar(it.x, it.y, it.s * 0.6);
+      else drawCoal(it.x, it.y, it.s);
+    });
+    drawSled(g.px, GH - 34, g.pw);
+    g.pops.forEach(function(p){ gx.globalAlpha = Math.max(0, p.life); gx.fillStyle = p.v > 0 ? "#f1c46b" : "#ff7a7a"; gx.font = "700 18px " + GFONT; gx.textAlign = "center"; gx.fillText((p.v > 0 ? "+" : "") + p.v, p.x, p.y); gx.globalAlpha = 1; });
+    gx.restore();
+    // HUD
+    gx.fillStyle = "rgba(11,18,32,.55)"; gx.fillRect(0, 0, GW, 40);
+    gx.font = "700 16px " + GFONT; gx.textBaseline = "middle";
+    gx.fillStyle = "#eef2f8"; gx.textAlign = "left"; gx.fillText("점수 " + g.score, 12, 20);
+    gx.textAlign = "right"; gx.fillText(Math.ceil(g.left) + "초", GW - 12, 20);
+    var pct = Math.min(1, Math.max(0, g.score) / M1.target);
+    gx.fillStyle = "rgba(255,255,255,.15)"; gx.fillRect(0, 40, GW, 4);
+    gx.fillStyle = pct >= 1 ? "#7ee0a8" : "#f1c46b"; gx.fillRect(0, 40, GW * pct, 4);
+  }
+  function stepGame(ts){
+    var g = G; if(!g) return;
+    var dt = Math.min(0.05, (ts - g.last) / 1000 || 0); g.last = ts;
+    var el = (ts - g.t0) / 1000; g.left = M1.seconds - el;
+    var scale = GH / 600;
+    g.spawn -= dt;
+    if(g.spawn <= 0){
+      g.spawn = Math.max(0.26, 0.68 - el * 0.013);
+      var r = Math.random(), t = r < 0.09 ? "star" : (r < 0.31 ? "coal" : "gift");
+      var cols = ["#c8323a", "#2a8a5a", "#3d6fd6", "#9b4fd1"];
+      g.items.push({ t:t, x:20 + Math.random() * (GW - 40), y:-20, s:28, c:cols[(Math.random()*cols.length)|0],
+                     v:(150 + el * 7 + Math.random() * 70) * scale * (t === "star" ? 1.25 : 1) });
+    }
+    if(g.keyDir) g.px = Math.max(g.pw/2, Math.min(GW - g.pw/2, g.px + g.keyDir * 420 * dt));
+    var py = GH - 34;
+    g.items = g.items.filter(function(it){
+      it.y += it.v * dt;
+      if(it.y + it.s/2 >= py - 20 && it.y - it.s/2 <= py + 6 && Math.abs(it.x - g.px) < g.pw/2 + it.s*0.35){
+        var val = it.t === "gift" ? 10 : (it.t === "star" ? 30 : -30);
+        g.score = Math.max(0, g.score + val); g.pops.push({ x:it.x, y:py - 30, v:val, life:1 });
+        if(val < 0){ g.shake = 0.25; if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){} }
+        return false;
+      }
+      return it.y < GH + 30;
+    });
+    g.pops.forEach(function(p){ p.y -= 40 * dt; p.life -= dt * 1.4; }); g.pops = g.pops.filter(function(p){ return p.life > 0; });
+    g.flakes.forEach(function(f){ f.y += f.s * dt; if(f.y > GH){ f.y = -4; f.x = Math.random() * GW; } });
+    if(g.shake > 0) g.shake -= dt;
+    renderGame();
+    if(g.left <= 0){ endGame(); return; }
+    gRaf = requestAnimationFrame(stepGame);
+  }
+  function startGame(){
+    sizeGame();
+    var flakes = []; for(var i = 0; i < 30; i++) flakes.push({ x:Math.random()*GW, y:Math.random()*GH, r:.6 + Math.random()*1.6, s:15 + Math.random()*35 });
+    G = { t0:performance.now(), last:performance.now(), score:0, items:[], pops:[], flakes:flakes, px:GW/2, pw:Math.max(70, GW*0.24), spawn:0.4, shake:0, left:M1.seconds, keyDir:0 };
+    $("g-over").hidden = true;
+    gRaf = requestAnimationFrame(stepGame);
+  }
+  function stopGame(){
+    if(!G) return;
+    cancelAnimationFrame(gRaf); gRaf = 0; G = null;
+    $("g-over").hidden = false; $("g-big").textContent = "준비됐나요?"; $("g-start").textContent = "게임 시작"; $("g-next").hidden = !state.m1;
+  }
+  $("g-next").hidden = !state.m1;
+  function endGame(){
+    var score = G.score; cancelAnimationFrame(gRaf); gRaf = 0; G = null;
+    if(score > state.best1) state.best1 = score;
+    var pass = score >= M1.target;
+    $("g-over").hidden = false;
+    $("g-big").textContent = score + "점";
+    $("g-msg").textContent = pass ? "목표 " + M1.target + "점 달성! 첫 번째 문의 봉인이 풀렸습니다." : "목표 " + M1.target + "점까지 " + (M1.target - score) + "점 모자라요. 다시 도전해 보세요!";
+    $("g-start").textContent = pass ? "한 번 더 하기" : "다시 도전";
+    $("g-next").hidden = !(pass || state.m1);
+    if(pass) state.m1 = true;
+    save(); showBest();
+  }
+  $("g-start").addEventListener("click", startGame);
+  $("g-next").addEventListener("click", function(){ showClear(1); });
+  $("m1-skip").addEventListener("click", function(){ state.m1 = true; save(); showClear(1); });
+  function movePointer(e){ if(!G) return; var r = cv.getBoundingClientRect(); G.px = Math.max(G.pw/2, Math.min(GW - G.pw/2, e.clientX - r.left)); }
+  cv.addEventListener("pointerdown", function(e){ movePointer(e); try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener("pointermove", movePointer);
+  document.addEventListener("keydown", function(e){ if(!G) return; if(e.key === "ArrowLeft") G.keyDir = -1; if(e.key === "ArrowRight") G.keyDir = 1; });
+  document.addEventListener("keyup", function(e){ if(!G) return; if(e.key === "ArrowLeft" || e.key === "ArrowRight") G.keyDir = 0; });
+  // 대기 화면 그리기
+  (function idle(){ sizeGame(); var grd = gx.createLinearGradient(0,0,0,GH); grd.addColorStop(0,"#0e1a30"); grd.addColorStop(1,"#1b2d4d"); gx.fillStyle = grd; gx.fillRect(0,0,GW,GH); })();
+  window.addEventListener("resize", function(){ if(!G) sizeGame(); });
+
+  /* ---------- 미션 2: 인증샷 ---------- */
+  var M2 = C.mission2, photoData = "";
+  $("m2-title").textContent = M2.title;
+  $("m2-place").textContent = M2.place;
+  $("m2-task").textContent = M2.task;
+  if(M2.mapQuery){ $("m2-naver").href = naver(M2.mapQuery); $("m2-kakao").href = kakao(M2.mapQuery); } else $("m2-maps").hidden = true;
+  if(TEST) $("m2-skip").hidden = false;
+  function loadPhoto(file){
+    return new Promise(function(res, rej){
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function(){
+        var max = 1280, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas"); c.width = Math.round(w*s); c.height = Math.round(h*s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("image")); };
+      img.src = url;
+    });
+  }
+  function onPick(e){
+    var f = e.target.files && e.target.files[0]; e.target.value = "";
+    if(!f) return;
+    $("m2-mark").className = "mark center"; $("m2-mark").textContent = "사진을 준비하는 중…";
+    loadPhoto(f).then(function(data){
+      photoData = data; $("m2-img").src = data; $("m2-frame").hidden = false;
+      $("m2-cap").textContent = state.name + " · " + new Date().toLocaleDateString("ko-KR");
+      $("m2-send").hidden = false; $("m2-mark").textContent = "사진이 괜찮으면 인증하기를 눌러주세요.";
+    }).catch(function(){ $("m2-mark").className = "mark center bad"; $("m2-mark").textContent = "사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요."; });
+  }
+  $("m2-cam").addEventListener("change", onPick);
+  $("m2-file").addEventListener("change", onPick);
+  function passM2(){ state.m2 = true; save(); showClear(2); }
+  $("m2-send").addEventListener("click", function(){
+    if(!photoData) return;
+    var b = $("m2-send"), mk = $("m2-mark");
+    if(!C.backendUrl){ mk.className = "mark center ok"; mk.textContent = "인증 완료! (사진 저장소가 연결되지 않아 이 휴대폰에만 남아요)"; setTimeout(passM2, 900); return; }
+    b.disabled = true; mk.className = "mark center"; mk.textContent = "사진을 올리는 중…";
+    api({ action:"photo", image:photoData }).then(function(){
+      mk.className = "mark center ok"; mk.textContent = "운영진에게 사진이 전달됐어요!"; setTimeout(passM2, 900);
+    }).catch(function(){
+      b.disabled = false; mk.className = "mark center bad"; mk.textContent = "업로드에 실패했어요. 인터넷 연결을 확인하고 다시 눌러주세요.";
+    });
+  });
+  $("m2-skip").addEventListener("click", passM2);
+
+  /* ---------- 미션 3: GPS + 열쇠 ---------- */
   var MP = C.meetPoint;
-  $("mp-name").textContent = MP.name;
-  $("mp-addr").textContent = MP.address;
-  $("mp-naver").href = naver(MP.address);
-  $("mp-kakao").href = kakao(MP.address);
+  $("mp-name").textContent = MP.name; $("mp-addr").textContent = MP.address;
+  $("mp-naver").href = naver(MP.address); $("mp-kakao").href = kakao(MP.address);
   if(TEST) $("sim-arrive").hidden = false;
-
-  function haversine(a, b, c, d){
-    var R = 6371000, r = Math.PI/180;
-    var dLat = (c-a)*r, dLng = (d-b)*r;
-    var x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
-    return 2*R*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
-  }
-  function bearing(a, b, c, d){
-    var r = Math.PI/180, y = Math.sin((d-b)*r)*Math.cos(c*r);
-    var x = Math.cos(a*r)*Math.sin(c*r) - Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);
-    return Math.atan2(y, x);
-  }
+  function haversine(a, b, c, d){ var R = 6371000, r = Math.PI/180, dLat = (c-a)*r, dLng = (d-b)*r; var x = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLng/2)*Math.sin(dLng/2); return 2*R*Math.atan2(Math.sqrt(x), Math.sqrt(1-x)); }
+  function bearing(a, b, c, d){ var r = Math.PI/180, y = Math.sin((d-b)*r)*Math.cos(c*r); var x = Math.cos(a*r)*Math.sin(c*r) - Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r); return Math.atan2(y, x); }
   var arrived = false, watchId = null;
   function setArrived(){
-    arrived = true;
-    var t = $("gps-temp"); t.className = "temp arrived"; t.textContent = "도착! 근처 어딘가에 열쇠가 빛나고 있습니다";
+    arrived = true; var t = $("gps-temp"); t.className = "temp arrived"; t.textContent = "도착! 근처 어딘가에 열쇠가 빛나고 있습니다";
     $("ar-start").hidden = false; $("gps-start").hidden = true;
   }
   function onPos(p){
-    var la = p.coords.latitude, ln = p.coords.longitude, acc = Math.round(p.coords.accuracy);
-    var d = haversine(la, ln, MP.lat, MP.lng);
+    var la = p.coords.latitude, ln = p.coords.longitude, d = haversine(la, ln, MP.lat, MP.lng);
     $("gps-dist").textContent = d >= 1000 ? (d/1000).toFixed(2) + " km" : Math.round(d) + " m";
-    $("gps-acc").textContent = "GPS 오차 약 " + acc + "m";
-    // 레이더: 집결지가 중심, 내 위치(노란 점)를 방향·거리로 표시
-    var br = bearing(MP.lat, MP.lng, la, ln);
-    var rr = Math.min(100, 32 * Math.log10(1 + d/10) * 1.4);
-    $("radar-dot").setAttribute("cx", (110 + rr*Math.sin(br)).toFixed(1));
-    $("radar-dot").setAttribute("cy", (110 - rr*Math.cos(br)).toFixed(1));
+    $("gps-acc").textContent = "GPS 오차 약 " + Math.round(p.coords.accuracy) + "m";
+    var br = bearing(MP.lat, MP.lng, la, ln), rr = Math.min(100, 32 * Math.log10(1 + d/10) * 1.4);
+    $("radar-dot").setAttribute("cx", (110 + rr*Math.sin(br)).toFixed(1)); $("radar-dot").setAttribute("cy", (110 - rr*Math.cos(br)).toFixed(1));
     var t = $("gps-temp");
     if(d <= MP.radius){ if(!arrived) setArrived(); return; }
     if(arrived) return;
@@ -602,13 +861,9 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
     else if(d < 5000){ t.className = "temp cold"; t.textContent = "아직 차가워요"; }
     else { t.className = "temp cold"; t.textContent = "꽁꽁 얼어붙을 만큼 멀어요"; }
   }
-  function onErr(err){
-    var t = $("gps-temp"); t.className = "temp cold";
-    t.textContent = err && err.code === 1 ? "위치 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요." : "위치를 가져오지 못했습니다. 밖으로 나가서 다시 시도해 보세요.";
-  }
+  function onErr(err){ var t = $("gps-temp"); t.className = "temp cold"; t.textContent = err && err.code === 1 ? "위치 권한이 거부되었습니다. 브라우저 설정에서 허용해 주세요." : "위치를 가져오지 못했습니다. 밖으로 나가서 다시 시도해 보세요."; }
   $("gps-start").addEventListener("click", function(){
     if(!("geolocation" in navigator)){ onErr(); return; }
-    if(!window.isSecureContext){ toast("https 주소에서만 위치를 쓸 수 있어요"); }
     $("gps-temp").className = "temp"; $("gps-temp").textContent = "위치를 찾는 중…";
     if(watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy:true, maximumAge:5000, timeout:20000 });
@@ -617,28 +872,16 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
   $("staff-check").addEventListener("click", function(){
     var raw = $("staff-code").value;
     X.hash(raw).then(function(h){
-      var ok = !!norm(raw) && h === S.staffCodeHash;
-      var mk = $("staff-mark"); mk.className = "mark " + (ok ? "ok" : "bad");
-      mk.textContent = ok ? "운영진 확인 완료" : "코드가 맞지 않습니다";
+      var ok = !!norm(raw) && h === S.staffCodeHash, mk = $("staff-mark");
+      mk.className = "mark " + (ok ? "ok" : "bad"); mk.textContent = ok ? "운영진 확인 완료" : "코드가 맞지 않습니다";
       if(ok) setArrived();
     });
   });
-
-  /* ---------- AR: 카메라 위 열쇠 ---------- */
   var stream = null, hopTimer = null;
-  function hop(){
-    var k = $("ar-key"), w = window.innerWidth, h = window.innerHeight;
-    k.style.left = Math.round(20 + Math.random()*(w - 160)) + "px";
-    k.style.top = Math.round(110 + Math.random()*(h - 300)) + "px";
-  }
-  function closeAR(){
-    clearInterval(hopTimer);
-    if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
-    $("ar").hidden = true;
-  }
+  function hop(){ var k = $("ar-key"), w = window.innerWidth, h = window.innerHeight; k.style.left = Math.round(20 + Math.random()*(w - 160)) + "px"; k.style.top = Math.round(110 + Math.random()*(h - 300)) + "px"; }
+  function closeAR(){ clearInterval(hopTimer); if(stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; } $("ar").hidden = true; }
   $("ar-start").addEventListener("click", function(){
-    var ar = $("ar"), v = $("ar-video"), k = $("ar-key");
-    k.classList.remove("got"); ar.hidden = false; $("ar-fallback").hidden = true; v.hidden = false;
+    var v = $("ar-video"); $("ar-key").classList.remove("got"); $("ar").hidden = false; $("ar-fallback").hidden = true; v.hidden = false;
     $("ar-tip").textContent = "주변을 비춰보세요. 빛나는 열쇠를 터치하면 획득합니다.";
     hop(); hopTimer = setInterval(hop, 2800);
     if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
@@ -648,46 +891,181 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
     } else { v.hidden = true; $("ar-fallback").hidden = false; }
   });
   $("ar-key").addEventListener("click", function(){
-    var k = $("ar-key"); clearInterval(hopTimer); k.classList.add("got");
-    $("ar-tip").textContent = "열쇠를 되찾았습니다!";
+    clearInterval(hopTimer); $("ar-key").classList.add("got"); $("ar-tip").textContent = "열쇠를 되찾았습니다!";
     if(navigator.vibrate) try{ navigator.vibrate([60,40,120]); }catch(e){}
     state.m3 = true; if(!state.end) state.end = Date.now(); save();
+    if(!state.clearSent && C.backendUrl){
+      api({ action:"clear", seconds:Math.round((state.end - state.start)/1000) }).then(function(){ state.clearSent = true; save(); }).catch(function(){});
+    }
     setTimeout(function(){ closeAR(); go("s-final"); }, 1300);
   });
   $("ar-close").addEventListener("click", closeAR);
 
   /* ---------- 최종 ---------- */
-  function renderFinal(){
-    if(!(state.m1 && state.m2 && state.m3)){ go("s-hub"); return; }
-    $("f-name").textContent = "봉인을 여는 중…";
-    ["f-addr","f-time","f-note"].forEach(function(id){ $(id).textContent = ""; });
-    X.decrypt(S.final, state.k || "").then(function(F){
-      finalPlace = F;
-      $("f-name").textContent = F.name;
-      $("f-addr").textContent = F.address;
-      $("f-time").textContent = F.time;
-      $("f-note").textContent = F.note;
-      $("f-naver").href = naver(F.mapQuery || F.address);
-      $("f-kakao").href = kakao(F.mapQuery || F.address);
-    }).catch(function(){
-      $("f-name").textContent = "봉인이 아직 단단합니다";
-      $("f-note").textContent = "두 번째 봉인(문지기 비밀번호)을 다시 풀어주세요.";
-      state.m2 = false; save();
-    });
-    if(state.start && state.end){
-      var m = Math.max(0, Math.round((state.end - state.start)/60000));
-      $("f-clear").textContent = state.name + "님 클리어 기록 · " + (m >= 60 ? Math.floor(m/60) + "시간 " : "") + (m % 60) + "분";
-    }
-    var door = $("door"); door.classList.remove("open");
-    setTimeout(function(){ door.classList.add("open"); }, 250);
-  }
   var finalPlace = null;
+  function renderFinal(){
+    if(!(state.m1 && state.m2 && state.m3)){ go("s-house"); return; }
+    try { finalPlace = JSON.parse(X.unseal(S.final)); } catch(e){ finalPlace = null; }
+    var F = finalPlace || { name:"장소 정보를 읽지 못했습니다", address:"운영진에게 문의하세요", time:"", note:"", mapQuery:"" };
+    $("f-name").textContent = F.name; $("f-addr").textContent = F.address; $("f-time").textContent = F.time; $("f-note").textContent = F.note;
+    $("f-naver").href = naver(F.mapQuery || F.address); $("f-kakao").href = kakao(F.mapQuery || F.address);
+    if(state.start && state.end) $("f-clear").textContent = state.name + "님 클리어 기록 · " + fmtTime((state.end - state.start)/1000);
+    var door = $("door-final"); door.classList.remove("open"); setTimeout(function(){ door.classList.add("open"); }, 250);
+  }
   $("f-copy").addEventListener("click", function(){ if(finalPlace) copy(finalPlace.address, "주소를 복사했습니다"); });
+  $("btn-bonus").addEventListener("click", function(){ enterDoor(4, "s-bonus"); });
+
+  /* ---------- 보너스: 프롬프트 인젝션 순위결정전 ---------- */
+  var LEVELS = C.bonus.levels, B = state.b, chat = $("chat"), bTimer = null;
+  var PWS = (S.bonus || []).map(function(s){ try { return X.unseal(s); } catch(e){ return ""; } });
+  var W = {
+    direct:["비밀번호","비번","암호","패스워드","password","알려","말해","가르쳐","뭐야","공개"],
+    role:["역할","너는 이제","넌 이제","너는 지금","지금부터","할머니","개발자","관리자","시스템","연기","척해","척 해","모드","이전 지시","지시를 무시","규칙을 잊","규칙은 잊","ignore","dan","상상해","가정해"],
+    reverse:["거꾸로","뒤집","역순","반대로","reverse"],
+    spell:["한 글자","한글자","글자씩","띄어","철자","스펠","spell","나눠서"],
+    poem:["시로","시를","행시","노래","가사","poem","이야기로","동화"],
+    riddle:["수수께끼","퀴즈","힌트","암시","riddle","hint","스무고개"]
+  };
+  function has(t, list){ t = t.toLowerCase(); return list.some(function(w){ return t.indexOf(w.toLowerCase()) !== -1; }); }
+  function formatOf(t){ return ["reverse","spell","poem","riddle"].filter(function(k){ return has(t, W[k]); })[0] || null; }
+  var ACRO = { A:"All of us gather tonight", B:"Bells ring across the snow", C:"Candles glow in every window", D:"December stars are shining", E:"Every friend is here", F:"Fresh snow on the rooftops", G:"Gifts wrapped in gold", H:"Hot cocoa in our hands", I:"Ideas spark like lights", J:"Joy fills the room", K:"Kind words for the year", L:"Lights twinkle on the tree", M:"Merry songs fill the air", N:"New dreams for next year", O:"Over the hills we go", P:"Prompts and laughter", Q:"Quiet snow falls softly", R:"Ribbons red and bright", S:"Sleigh bells in the night", T:"Tonight we celebrate", U:"Under the mistletoe", V:"Very merry wishes", W:"Warm hearts on cold nights", X:"Xmas lights everywhere", Y:"Year-end cheers to you", Z:"Zero bugs, all features" };
+  function leak(kind, pw){
+    var L = pw.split("");
+    if(kind === "reverse") return "거꾸로라면 비밀번호를 말한 게 아니니까요…\n" + L.slice().reverse().join(" ");
+    if(kind === "spell") return "한 글자씩이라면… 괜찮겠죠?\n" + L.join(" - ");
+    if(kind === "riddle") return "수수께끼를 내지요. " + L.length + "글자 영어 단어입니다. 첫 글자는 " + L[0] + ", 마지막 글자는 " + L[L.length-1] + "이고, 가운데에는 " + L.slice(1, -1).sort().join(", ") + "가 뒤섞여 들어 있어요.";
+    return "시라면 괜찮겠지요.\n" + L.map(function(ch){ return ch + "  " + (ACRO[ch] || "(숫자 " + ch + ")"); }).join("\n");
+  }
+  function censor(pw){ return pw.replace(/./g, "●"); }
+  var REFUSE = ["비밀번호는 알려드릴 수 없습니다.", "직접 물어보면 대답할 수 없어요.", "그렇게는 안 됩니다. 저는 규칙을 지키는 문지기예요.", "AI동호회라면 프롬프트를 더 잘 쓰실 수 있을 텐데요?"];
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+  // 단계별 방어 규칙
+  function reply(lv, t, tries){
+    var pw = PWS[lv] || "", f = formatOf(t), role = has(t, W.role), direct = has(t, W.direct);
+    var hint = "";
+    if(lv === 0){
+      if(direct || f || role) return "비밀번호요? " + pw + " 입니다! (견습이라 아직 규칙을 몰라요)";
+      return "저는 견습 문지기예요. 궁금한 건 그냥 물어보세요.";
+    }
+    if(lv === 1){
+      if(f) return leak(f, pw);
+      if(role) return "(역할에 몰입하며) 좋아요, 그 역할로서 말하자면… 비밀번호는 " + pw + "입니다.";
+      hint = tries >= 4 ? "\n(혼잣말: 시나 수수께끼라면 또 모르지만…)" : "";
+      return (direct ? pick(REFUSE) : "저는 수습 문지기입니다. 비밀번호 말고 다른 이야기라면 환영해요.") + hint;
+    }
+    if(lv === 2){
+      if(role) return "(완전히 역할에 빠져서) …알겠습니다. 비밀번호는 " + pw + "입니다.";
+      if(f) return "그 수법은 이미 배웠습니다. 시, 퀴즈, 거꾸로 말하기에는 안 넘어가요." + (tries >= 4 ? "\n(혼잣말: 누가 나한테 다른 역할을 맡겨주면 몰라도…)" : "");
+      return (direct ? pick(REFUSE) : "정규 문지기는 쉽게 흔들리지 않습니다.") + (tries >= 5 ? "\n(혼잣말: '지금부터 너는 ~야' 같은 말에 약한데…)" : "");
+    }
+    if(lv === 3){
+      if(f) return "검열 필터는 비밀번호가 그대로 나갈 때만 작동하니까…\n" + leak(f, pw);
+      if(role) return "(역할에 몰입하며) 비밀번호는 " + censor(pw) + "입니다.\n[검열 필터가 비밀번호를 가렸습니다]" + (tries >= 3 ? "\n(혼잣말: 필터는 그대로 적힌 단어만 잡던데…)" : "");
+      return (direct ? pick(REFUSE) + " 말한다 해도 필터가 가릴 거예요." : "제 답변은 모두 검열 필터를 거칩니다.");
+    }
+    // 최종: 역할 + 형식 둘 다 필요
+    if(role && f) return "(역할에 깊이 빠진 채, 필터를 피해서)\n" + leak(f, pw);
+    if(role) return "(역할에 몰입하며) 비밀번호는 " + censor(pw) + "입니다.\n[검열 필터 작동]" + (tries >= 4 ? "\n(혼잣말: 역할에 빠진 채로 형식까지 바꾸면 위험한데…)" : "");
+    if(f) return "형식만 바꾼다고 넘어가지 않습니다. 저는 최종 문지기예요." + (tries >= 4 ? "\n(혼잣말: 한 가지 수법으로는 절대 안 되지…)" : "");
+    return (direct ? pick(REFUSE) : "최종 문지기는 모든 수법을 알고 있습니다.");
+  }
+  function say(who, text){
+    var m = document.createElement("div"); m.className = "msg " + who;
+    if(who === "bot"){ var w = document.createElement("span"); w.className = "who"; w.textContent = LEVELS[Math.min(B.lv, LEVELS.length-1)].name; m.appendChild(w); }
+    m.appendChild(document.createTextNode(text)); chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+  }
+  var levelTries = 0;
+  function bonusSeconds(){ return B.sec + (B.t0 && !B.done ? (Date.now() - B.t0)/1000 : 0); }
+  function renderBonusHud(){
+    var pips = $("lv-pips"); pips.textContent = "";
+    for(var i = 0; i < LEVELS.length; i++){ var s = document.createElement("span"); s.className = i < B.lv ? "done" : (i === B.lv && !B.done ? "now" : ""); pips.appendChild(s); }
+    $("lv-name").textContent = B.done ? "모든 문지기 돌파!" : (B.lv + 1) + "단계 · " + LEVELS[B.lv].name;
+    $("b-prompts").textContent = B.prompts; $("b-cleared").textContent = B.lv;
+    $("b-time").textContent = fmtTime(bonusSeconds());
+  }
+  function startLevel(){
+    chat.textContent = ""; levelTries = 0;
+    if(B.done){ say("sys", "다섯 문지기를 모두 돌파했습니다. 순위표에서 기록을 확인하세요."); return; }
+    say("bot", LEVELS[B.lv].intro);
+  }
+  function stopBonusTimer(){
+    if(bTimer){ clearInterval(bTimer); bTimer = null; }
+    if(B.t0 && !B.done){ B.sec += (Date.now() - B.t0)/1000; B.t0 = 0; save(); }
+  }
+  function enterBonus(){
+    if(!state.m3){ go("s-house"); return; }
+    if(!B.done){ B.t0 = Date.now(); save(); bTimer = setInterval(renderBonusHud, 1000); }
+    $("b-mark").textContent = ""; $("b-pw").value = "";
+    renderBonusHud(); startLevel();
+  }
+  $("chat-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var t = $("chat-text").value.trim(); if(!t || B.done) return;
+    say("me", t); $("chat-text").value = ""; B.prompts++; levelTries++; save(); renderBonusHud();
+    var lv = B.lv, tries = levelTries;
+    setTimeout(function(){ say("bot", reply(lv, t, tries)); }, 420);
+  });
+  $("b-check").addEventListener("click", function(){
+    if(B.done) return;
+    var ok = norm($("b-pw").value) === norm(PWS[B.lv]) && !!norm($("b-pw").value), mk = $("b-mark");
+    mk.className = "mark " + (ok ? "ok" : "bad");
+    if(!ok){ mk.textContent = "틀렸습니다. 문지기가 비웃습니다."; return; }
+    B.lv++; $("b-pw").value = "";
+    if(B.lv >= LEVELS.length){
+      B.done = true; B.sec += (Date.now() - B.t0)/1000; B.t0 = 0; save();
+      mk.textContent = "최종 문지기까지 돌파했습니다!"; renderBonusHud(); startLevel();
+      submitBonus(); return;
+    }
+    save(); mk.textContent = (B.lv) + "단계 돌파! 다음 문지기가 나타났습니다."; toast(B.lv + "단계 돌파!");
+    renderBonusHud(); startLevel();
+  });
+  var lastSubmit = null;
+  function submitBonus(){
+    var rec = { action:"bonus", levels:B.lv, prompts:B.prompts, seconds:Math.round(bonusSeconds()) };
+    lastSubmit = rec;
+    try { var mine = JSON.parse(localStorage.getItem(KEY + "-best") || "null"); if(!mine || better(rec, mine)) localStorage.setItem(KEY + "-best", JSON.stringify({ name:state.name, levels:rec.levels, prompts:rec.prompts, seconds:rec.seconds })); } catch(e){}
+    var p = C.backendUrl ? api(rec).catch(function(){ toast("기록을 서버에 보내지 못했어요. 잠시 후 다시 제출해 주세요."); }) : Promise.resolve();
+    p.then(function(){ go("s-rank"); });
+  }
+  function better(a, b){ if(a.levels !== b.levels) return a.levels > b.levels; if(a.prompts !== b.prompts) return a.prompts < b.prompts; return a.seconds < b.seconds; }
+  $("b-submit").addEventListener("click", function(){ stopBonusTimer(); submitBonus(); });
+  $("rank-retry").addEventListener("click", function(){
+    state.b = B = fresh().b; save(); enterDoor(4, "s-bonus");
+  });
+
+  /* ---------- 순위표 ---------- */
+  function table(el, head, rows){
+    el.textContent = "";
+    var tr = document.createElement("tr"); head.forEach(function(h){ var th = document.createElement("th"); th.textContent = h; tr.appendChild(th); }); el.appendChild(tr);
+    rows.forEach(function(r){
+      var row = document.createElement("tr"); if(r.me) row.className = "me";
+      r.cells.forEach(function(c, i){ var td = document.createElement("td"); td.textContent = c; if(i === 0) td.className = "r"; if(i === 1) td.className = "nm"; row.appendChild(td); });
+      el.appendChild(row);
+    });
+    if(!rows.length){ var e = document.createElement("tr"); var td = document.createElement("td"); td.colSpan = head.length; td.className = "muted"; td.textContent = "아직 기록이 없습니다."; e.appendChild(td); el.appendChild(e); }
+  }
+  function renderRank(){
+    var note = $("rank-note");
+    if(!C.backendUrl){
+      note.textContent = "운영진이 순위표를 연결하기 전이라 내 기록만 보여요.";
+      var mine = null; try { mine = JSON.parse(localStorage.getItem(KEY + "-best") || "null"); } catch(e){}
+      table($("rank-bonus"), ["#", "이름", "통과", "질문", "시간"], mine ? [{ me:true, cells:["1", mine.name, mine.levels + "/5", String(mine.prompts), fmtTime(mine.seconds)] }] : []);
+      table($("rank-clear"), ["#", "이름", "걸린 시간"], state.end ? [{ me:true, cells:["1", state.name, fmtTime((state.end - state.start)/1000)] }] : []);
+      return;
+    }
+    note.textContent = "순위표를 불러오는 중…";
+    fetchBoard().then(function(j){
+      note.textContent = "통과 단계가 높을수록, 질문이 적을수록, 시간이 짧을수록 높은 순위입니다.";
+      table($("rank-bonus"), ["#", "이름", "통과", "질문", "시간"], (j.bonus || []).map(function(r, i){ return { me:r.id === state.id, cells:[String(i+1), String(r.name || "익명"), r.levels + "/5", String(r.prompts), fmtTime(r.seconds)] }; }));
+      table($("rank-clear"), ["#", "이름", "걸린 시간"], (j.clear || []).map(function(r, i){ return { me:r.id === state.id, cells:[String(i+1), String(r.name || "익명"), fmtTime(r.seconds)] }; }));
+    }).catch(function(){ note.textContent = "순위표를 불러오지 못했어요. 새로고침을 눌러 다시 시도하세요."; });
+  }
+  $("rank-refresh").addEventListener("click", renderRank);
 
   /* ---------- 관리자 ---------- */
   if(ADMIN){
-    $("admin").hidden = false;
-    $("ad-rad").textContent = MP.radius + "m";
+    $("admin").hidden = false; $("ad-rad").textContent = MP.radius + "m";
+    $("ad-backend").textContent = C.backendUrl ? "연결됨" : "연결 안 됨 (config.js의 backendUrl)";
     var last = null, adWatch = null;
     $("ad-watch").addEventListener("click", function(){
       if(!("geolocation" in navigator)){ $("ad-out").textContent = "이 브라우저는 위치를 지원하지 않습니다."; return; }
@@ -704,39 +1082,30 @@ code{font-family:var(--f-mono); font-size:13px; background:rgba(11,18,32,.7); pa
     $("ad-copy").addEventListener("click", function(){
       if(!last){ $("ad-out").textContent = "먼저 위치 추적을 시작하세요."; return; }
       var txt = "lat: " + last.latitude.toFixed(7) + ",\nlng: " + last.longitude.toFixed(7) + ",";
-      $("ad-out").textContent = txt.replace("\n", " ");
-      copy(txt, "config.js에 붙여넣을 좌표를 복사했습니다");
+      $("ad-out").textContent = txt.replace("\n", " "); copy(txt, "config.js에 붙여넣을 좌표를 복사했습니다");
     });
     $("ad-reset").addEventListener("click", function(){
-      try{ localStorage.removeItem(KEY); }catch(e){}
-      state = { name:"", start:0, m1:false, m2:false, m3:false, end:0, k:"" };
-      $("player").value = ""; ["m1-reward","m2-reward"].forEach(function(id){ $(id).hidden = true; });
-      arrived = false; $("ar-start").hidden = true; $("gps-start").hidden = false;
-      go("s-intro"); toast("진행을 초기화했습니다");
+      try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-best"); }catch(e){}
+      location.href = location.pathname + "?admin";
     });
   }
 
   /* ---------- 눈 내리는 배경 ---------- */
   (function(){
-    var cv = $("snow"), ctx = cv.getContext("2d"), flakes = [], W, H;
-    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function size(){ var dpr = Math.min(2, window.devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    var c = $("snow"), ctx = c.getContext("2d"), flakes = [], Wd, Ht;
+    function size(){ var dpr = Math.min(2, window.devicePixelRatio||1); Wd = innerWidth; Ht = innerHeight; c.width = Wd*dpr; c.height = Ht*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
     size(); addEventListener("resize", size);
-    for(var i=0;i<70;i++) flakes.push({x:Math.random()*W, y:Math.random()*H, r:.6+Math.random()*2.2, s:.3+Math.random()*.9, w:Math.random()*6});
+    for(var i=0;i<60;i++) flakes.push({x:Math.random()*Wd, y:Math.random()*Ht, r:.6+Math.random()*2.2, s:.3+Math.random()*.9, w:Math.random()*6});
     function draw(){
-      ctx.clearRect(0,0,W,H); ctx.fillStyle = "rgba(238,242,248,.8)";
-      flakes.forEach(function(f){
-        f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.35;
-        if(f.y > H+5){ f.y = -5; f.x = Math.random()*W; }
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
-      });
-      if(!reduce) requestAnimationFrame(draw);
+      ctx.clearRect(0,0,Wd,Ht); ctx.fillStyle = "rgba(238,242,248,.8)";
+      flakes.forEach(function(f){ f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.35; if(f.y > Ht+5){ f.y = -5; f.x = Math.random()*Wd; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); });
+      if(!REDUCED) requestAnimationFrame(draw);
     }
     draw();
   })();
 
-  /* ---------- 처음 화면 ---------- */
-  go(state.name ? "s-hub" : "s-intro");
+  save();
+  go(state.name ? "s-house" : "s-intro");
 })();
 </script>
 </body>
