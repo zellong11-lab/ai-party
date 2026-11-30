@@ -8,9 +8,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
-<script src="config.js"></script>
-<script src="crypto.js"></script>
-<script src="secret.js"></script>
+<script>
+/* 설정 파일을 고친 뒤 휴대폰에 예전 파일이 남아 있지 않도록 항상 새로 불러온다 */
+(function(){ var v = Date.now(); ["config.js","crypto.js","secret.js"].forEach(function(f){ document.write('<script src="' + f + '?v=' + v + '"><\/script>'); }); })();
+</script>
 <style>
 /* Layout: 한 화면씩 넘어가는 모바일 게임. 허브는 어드벤트 캘린더 같은 빨간 집이고,
    미션마다 집의 문이 3D로 열리며 그 안으로 들어가는 전환을 쓴다. */
@@ -53,6 +54,16 @@ p{margin:0}
 .muted{color:var(--frost); font-size:14px}
 .center{text-align:center}
 
+/* 오프닝 영상 (처음 들어올 때 전체 화면) */
+#opening{position:fixed; inset:0; z-index:60; background:#b60000; transition:opacity .8s ease}
+#opening.out{opacity:0; pointer-events:none}
+#opening video{position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
+#opening .op-top{position:absolute; z-index:2; top:calc(14px + env(safe-area-inset-top,0px)); right:max(14px, env(safe-area-inset-right,0px))}
+#opening .op-bottom{position:absolute; z-index:2; left:0; right:0; bottom:calc(28px + env(safe-area-inset-bottom,0px)); display:flex; justify-content:center; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+#opening .op-btn{appearance:none; border:1px solid rgba(255,255,255,.55); background:rgba(80,0,0,.35); color:#fff; font:700 14px var(--f-body); padding:10px 16px; border-radius:999px; cursor:pointer; backdrop-filter:blur(4px)}
+#opening .op-enter{background:#fff; color:#8c0000; border:0; padding:14px 28px; font-size:16px; box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#opening .op-play{position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%)}
+.op-replay{background:none; border:0; color:var(--frost); font:500 13px var(--f-body); text-decoration:underline; cursor:pointer; align-self:center}
 .hero-key{position:relative; width:min(72vw, 320px); aspect-ratio:1; margin:4px auto 0; max-width:100%; border-radius:50%; overflow:hidden;
   background:url("assets/key.webp") center/128% no-repeat;
   box-shadow:0 0 0 2px rgba(241,196,107,.35), 0 0 60px rgba(124,200,255,.25), inset 0 0 50px rgba(11,18,32,.6);
@@ -84,70 +95,48 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
 .kv dt{color:var(--frost)} .kv dd{margin:0; min-width:0; overflow-wrap:anywhere}
 
 /* ───────── 어드벤트 하우스 ───────── */
-.house-stage{position:relative; perspective:1000px}
-.house{position:relative; width:min(100%, 400px); margin:0 auto; transition:transform .7s cubic-bezier(.6,0,.4,1), opacity .7s ease; transform-origin:50% 60%}
+/* 집 그림(1199×1312) 위에 문을 같은 그림 조각으로 얹고, 그 조각을 3D로 돌려 연다.
+   각 문의 --x --y --w --h 는 원본 그림의 픽셀 좌표다. */
+.house-stage{position:relative}
+.house{position:relative; width:100%; max-width:480px; margin:0 auto; aspect-ratio:1199/1312; border-radius:18px; overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+  transition:transform .7s cubic-bezier(.6,0,.4,1), opacity .7s ease; transform-origin:50% 60%}
 .house.zoom{transform:scale(3.4); opacity:0}
-.roof{position:relative; height:clamp(120px, 34vw, 150px); margin:0 -6%;
-  clip-path:polygon(50% 0, 100% 100%, 0 100%);
-  background:
-    radial-gradient(circle at 50% 0, transparent 9px, rgba(0,0,0,.22) 10px, transparent 11px) 0 0/22px 14px,
-    linear-gradient(180deg, var(--fir), var(--fir-d))}
-.roof::after{content:""; position:absolute; left:0; right:0; bottom:0; height:16px;
-  background:radial-gradient(circle at 10px 0, #fff 10px, transparent 11px) 0 0/20px 16px; filter:drop-shadow(0 2px 0 rgba(0,0,0,.15))}
-.roof .snowcap{position:absolute; left:50%; top:0; width:34%; height:26%; transform:translateX(-50%); background:#fff; clip-path:polygon(50% 0, 100% 100%, 80% 85%, 62% 100%, 45% 82%, 28% 100%, 0 100%)}
-.attic{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:clamp(62px, 18vw, 78px)}
-.wall{position:relative; background:
-    repeating-linear-gradient(90deg, transparent 0 46px, rgba(0,0,0,.08) 46px 48px),
-    linear-gradient(180deg, var(--brick), var(--brick-d));
-  padding:18px 16px 26px; border-radius:0 0 6px 6px; display:grid; grid-template-columns:1fr 1fr; gap:14px;
-  box-shadow:0 24px 50px rgba(0,0,0,.45)}
-.wall .lower{grid-column:1 / -1; display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:12px; align-items:end}
-.ground{height:22px; margin:-12px -4% 0; position:relative; background:radial-gradient(ellipse at 50% 0, #fff 60%, transparent 61%) 0 0/60px 30px repeat-x; filter:drop-shadow(0 -2px 0 rgba(0,0,0,.08))}
-
-.win{position:relative; aspect-ratio:3/4; border:5px solid var(--fir); border-radius:4px; overflow:hidden;
-  background:radial-gradient(circle at 50% 70%, #fff1c9, var(--glow) 40%, #e98a35 100%);
-  box-shadow:inset 0 0 18px rgba(120,50,0,.5), 0 0 18px rgba(255,207,122,.35)}
-.win::before, .win::after{content:""; position:absolute; background:var(--fir); z-index:2}
-.win::before{left:50%; top:0; bottom:0; width:4px; transform:translateX(-50%)}
-.win::after{top:45%; left:0; right:0; height:4px}
-.win svg{position:absolute; left:50%; bottom:0; width:70%; transform:translateX(-50%)}
+.house-img{position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-drag:none}
 
 /* 문 */
-.door{position:relative; border:0; padding:0; background:transparent; cursor:pointer; aspect-ratio:1/1.05; transform-style:preserve-3d; color:inherit; font:inherit}
+.door{position:absolute; left:calc(var(--x) / 1199 * 100%); top:calc(var(--y) / 1312 * 100%);
+  width:calc(var(--w) / 1199 * 100%); height:calc(var(--h) / 1312 * 100%);
+  border:0; padding:0; background:transparent; cursor:pointer; color:inherit; font:inherit; border-radius:3px; -webkit-tap-highlight-color:transparent}
+.door::before{content:""; position:absolute; inset:-10px}
 .door .inside{position:absolute; inset:0; border-radius:inherit; overflow:hidden;
-  background:radial-gradient(circle at 50% 45%, #fff6d8, var(--glow) 45%, #d9772e 100%);
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:#5a2400; text-align:center; padding:6px;
-  box-shadow:inset 0 0 22px rgba(120,50,0,.55)}
-.door .inside b{font-family:var(--f-display); font-size:15px; line-height:1.2}
-.door .inside small{font-size:11px; font-weight:700}
-.door .panel{position:absolute; inset:0; border-radius:inherit; transform-origin:left center; backface-visibility:hidden;
-  transition:transform 1s cubic-bezier(.35,.75,.3,1.05), filter .3s;
-  background:
-    radial-gradient(circle at 22% 30%, var(--gold) 0 3px, transparent 4px),
-    radial-gradient(circle at 76% 70%, var(--gold) 0 3px, transparent 4px),
-    radial-gradient(circle at 30% 78%, rgba(241,196,107,.7) 0 2px, transparent 3px),
-    linear-gradient(160deg, #c8323a, #9c1f27);
-  border:4px solid var(--fir); box-shadow:0 4px 10px rgba(0,0,0,.35);
-  display:flex; align-items:center; justify-content:center}
-.door .num{font-family:var(--f-display); font-weight:700; font-size:clamp(34px, 11vw, 46px); color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.door .knob{position:absolute; right:12%; top:50%; width:10px; height:10px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff3c4, var(--gold) 55%, #9a6a1c); box-shadow:0 1px 2px rgba(0,0,0,.4)}
-.door .lock{position:absolute; left:50%; bottom:10%; transform:translateX(-50%); width:20px; height:20px; opacity:.85}
-.door .panel{transform:perspective(520px) rotateY(0deg)}
-.door.open .panel{transform:perspective(520px) rotateY(-76deg); filter:brightness(.85)}
-.door.locked .panel{filter:saturate(.55) brightness(.72)}
-.door.ready .panel{animation:beckon 1.8s ease-in-out infinite}
-@keyframes beckon{0%,100%{box-shadow:0 4px 10px rgba(0,0,0,.35), 0 0 0 0 rgba(241,196,107,0)} 50%{box-shadow:0 4px 10px rgba(0,0,0,.35), 0 0 22px 6px rgba(241,196,107,.75)}}
+  background:radial-gradient(circle at 50% 55%, #fffbe6, #ffd98a 40%, #f08a2c 100%);
+  box-shadow:inset 0 0 14px rgba(120,50,0,.55), 0 0 22px 4px rgba(255,214,130,.55);
+  display:flex; align-items:flex-end; justify-content:center; padding-bottom:8%}
+.door .inside small{font-size:10px; font-weight:700; color:#6a2c00; letter-spacing:.04em}
+.door .panel{position:absolute; inset:0; border-radius:inherit;
+  background-image:url("assets/house.webp"); background-repeat:no-repeat;
+  background-size:calc(1199 / var(--w) * 100%) calc(1312 / var(--h) * 100%);
+  background-position:calc(var(--x) / (1199 - var(--w)) * 100%) calc(var(--y) / (1312 - var(--h)) * 100%);
+  transform-origin:left center; transform:perspective(480px) rotateY(0deg);
+  transition:transform 1.05s cubic-bezier(.35,.75,.3,1.05), filter .35s, box-shadow 1s}
+.door.open .panel{transform:perspective(480px) rotateY(-80deg); filter:brightness(.7); box-shadow:8px 0 14px rgba(0,0,0,.45)}
+.door.locked .panel{filter:brightness(.5) saturate(.45)}
+.door.ready::after{content:""; position:absolute; inset:-3px; border-radius:inherit; pointer-events:none;
+  box-shadow:0 0 0 2px rgba(255,232,160,.95), 0 0 20px 6px rgba(255,210,120,.85); animation:beckon 1.6s ease-in-out infinite}
+@keyframes beckon{0%,100%{opacity:.3} 50%{opacity:1}}
+.door .tag{position:absolute; left:50%; top:0; z-index:3; transform:translate(-50%,-60%);
+  width:clamp(22px, 6.6vw, 30px); height:clamp(22px, 6.6vw, 30px); border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 35% 30%, #fff6d0, var(--gold) 55%, #a8741f); color:#7a1218;
+  font:700 clamp(13px, 3.8vw, 17px)/1 var(--f-display); box-shadow:0 2px 6px rgba(0,0,0,.55), 0 0 0 2px rgba(122,18,24,.35)}
+.door.locked .tag{filter:grayscale(.7) brightness(.75)}
+.door.open .tag{background:radial-gradient(circle at 35% 30%, #e6fff0, var(--ok) 60%, #3c9a68); color:#0b3a22}
+.door .lock{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:42%; max-width:24px; z-index:2; filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
 .door.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-5px)} 40%,80%{transform:translateX(5px)}}
-.door.front{aspect-ratio:3/4.4; border-radius:46% 46% 6px 6px / 28% 28% 6px 6px}
-.door.front .panel{background:
-    linear-gradient(90deg, transparent 47%, rgba(0,0,0,.18) 47% 53%, transparent 53%),
-    linear-gradient(180deg, #2a8a5a, var(--fir-d));
-  border-color:#c9a24a}
-.door.round{aspect-ratio:1; border-radius:50%}
-.door.round .panel{background:radial-gradient(circle, #2a8a5a, var(--fir-d)); border:4px solid #fff}
-.door.round .num{font-size:28px; color:var(--gold)}
-.door.round .knob{display:none}
+.door.front{border-radius:50% 50% 2px 2px / 30% 30% 2px 2px}
+.door.round{border-radius:50%}
+.door.round .tag{top:auto; bottom:0; transform:translate(-50%,55%)}
 .legend{display:grid; grid-template-columns:auto 1fr auto; gap:8px 12px; align-items:center; font-size:14px}
 .legend .n{width:28px; height:28px; border-radius:6px; display:grid; place-items:center; font-family:var(--f-display); font-weight:700; background:var(--brick); color:#fff}
 .legend .n.star{background:var(--fir); color:var(--gold)}
@@ -238,6 +227,13 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
 <div class="bg"></div>
 <canvas id="snow" aria-hidden="true"></canvas>
 
+<div id="opening" hidden>
+  <video id="op-video" src="assets/intro.mp4" playsinline muted preload="auto" aria-label="Merry Christmas 오프닝 영상"></video>
+  <div class="op-top"><button class="op-btn" id="op-sound">소리 켜기</button></div>
+  <button class="op-btn op-enter op-play" id="op-play" hidden>오프닝 보기</button>
+  <div class="op-bottom"><button class="op-btn" id="op-skip">건너뛰기</button></div>
+</div>
+
 <main id="app">
 
   <!-- 시작 -->
@@ -251,6 +247,7 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
       <input type="text" id="player" maxlength="20" placeholder="예: 김에이아이" autocomplete="nickname">
     </div>
     <button class="btn" id="btn-start">빨간 집으로 가기</button>
+    <button class="op-replay" id="op-replay">오프닝 다시 보기</button>
   </section>
 
   <!-- 허브: 어드벤트 하우스 -->
@@ -261,32 +258,19 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
     </div>
     <div class="house-stage">
       <div class="house" id="house">
-        <div class="roof">
-          <div class="snowcap"></div>
-          <button class="door round attic" id="door4" data-n="4" aria-label="보너스 문: 순위결정전">
-            <span class="inside"><small>순위전</small></span>
-            <span class="panel"><span class="num">★</span></span>
-          </button>
-        </div>
-        <div class="wall">
-          <button class="door" id="door1" data-n="1" aria-label="1번 문">
-            <span class="inside"><b>1</b><small></small></span>
-            <span class="panel"><span class="num">1</span><span class="knob"></span></span>
-          </button>
-          <button class="door" id="door2" data-n="2" aria-label="2번 문">
-            <span class="inside"><b>2</b><small></small></span>
-            <span class="panel"><span class="num">2</span><span class="knob"></span></span>
-          </button>
-          <div class="lower">
-            <div class="win" aria-hidden="true"><svg viewBox="0 0 40 50"><path d="M20 4 L34 26 H27 L36 42 H4 L13 26 H6 Z" fill="#1f6b45"/><rect x="17" y="42" width="6" height="8" fill="#6b3a1c"/></svg></div>
-            <button class="door front" id="door3" data-n="3" aria-label="3번 문">
-              <span class="inside"><b>3</b><small></small></span>
-              <span class="panel"><span class="num">3</span><span class="knob"></span></span>
-            </button>
-            <div class="win" aria-hidden="true"><svg viewBox="0 0 40 50"><circle cx="20" cy="30" r="12" fill="#c8323a"/><path d="M20 18 V42 M8 30 H32" stroke="#f1c46b" stroke-width="3"/></svg></div>
-          </div>
-        </div>
-        <div class="ground"></div>
+        <img class="house-img" src="assets/house.webp" alt="눈 덮인 빨간 크리스마스 집. 지붕의 둥근 창, 2층 문 두 개, 1층 현관문이 있다">
+        <button class="door round" id="door4" data-n="4" style="--x:534; --y:206; --w:132; --h:132" aria-label="별 문: 순위결정전">
+          <span class="inside"><small></small></span><span class="panel"></span><span class="tag">★</span>
+        </button>
+        <button class="door" id="door1" data-n="1" style="--x:368; --y:418; --w:144; --h:180" aria-label="1번 문">
+          <span class="inside"><small></small></span><span class="panel"></span><span class="tag">1</span>
+        </button>
+        <button class="door" id="door2" data-n="2" style="--x:685; --y:418; --w:145; --h:180" aria-label="2번 문">
+          <span class="inside"><small></small></span><span class="panel"></span><span class="tag">2</span>
+        </button>
+        <button class="door front" id="door3" data-n="3" style="--x:497; --y:808; --w:206; --h:342" aria-label="3번 문">
+          <span class="inside"><small></small></span><span class="panel"></span><span class="tag">3</span>
+        </button>
       </div>
     </div>
     <div class="card legend" id="legend"></div>
@@ -1104,8 +1088,33 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
     draw();
   })();
 
+  /* ---------- 오프닝 영상 ---------- */
+  var op = $("opening"), ov = $("op-video");
+  function closeOpening(){
+    if(op.hidden) return;
+    op.classList.add("out"); ov.pause();
+    setTimeout(function(){ op.hidden = true; op.classList.remove("out"); }, 800);
+  }
+  function playOpening(){
+    op.classList.remove("out"); op.hidden = false; $("op-play").hidden = true;
+    $("op-skip").textContent = "건너뛰기"; $("op-skip").classList.remove("op-enter");
+    try { ov.currentTime = 0; } catch(e){}
+    var p = ov.play();
+    if(p && p.catch) p.catch(function(){ $("op-play").hidden = false; });
+  }
+  ov.addEventListener("ended", function(){ $("op-skip").textContent = "입장하기"; $("op-skip").classList.add("op-enter"); });
+  ov.addEventListener("error", closeOpening);
+  $("op-skip").addEventListener("click", closeOpening);
+  $("op-play").addEventListener("click", function(){ $("op-play").hidden = true; ov.play().catch(closeOpening); });
+  $("op-sound").addEventListener("click", function(){
+    ov.muted = !ov.muted; $("op-sound").textContent = ov.muted ? "소리 켜기" : "소리 끄기";
+    if(!ov.muted && ov.ended){ try { ov.currentTime = 0; } catch(e){} ov.play().catch(function(){}); }
+  });
+  $("op-replay").addEventListener("click", playOpening);
+
   save();
   go(state.name ? "s-house" : "s-intro");
+  if(!state.name) playOpening();
 })();
 </script>
 </body>
