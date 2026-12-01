@@ -169,6 +169,19 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
 .cg-timebar.low i{background:linear-gradient(90deg, var(--bad), var(--ember))}
 .cg-target{grid-column:1 / -1; display:flex; justify-content:space-between; font-size:12px; color:var(--frost)}
 .cg-target .pass{color:var(--ok); font-weight:700}
+/* 게임 중: 화면 전체를 고정해서 스크롤·바운스·주소창 움직임이 없게 */
+.m1-play{display:flex; flex-direction:column; gap:12px}
+.cg-exit{display:none; align-self:flex-start; appearance:none; border:1px solid var(--pine-2); background:rgba(20,34,58,.9); color:var(--snow); font:700 13px var(--f-body); padding:8px 14px; border-radius:999px; cursor:pointer}
+html.playing, body.playing{overflow:hidden; overscroll-behavior:none; height:100%}
+body.playing{position:fixed; inset:0; width:100%; touch-action:none}
+body.playing .home-btn{display:none}
+body.playing .screen, body.playing main{animation:none; transform:none; backdrop-filter:none}
+body.playing .m1-play{position:fixed; inset:0; z-index:45; justify-content:center; gap:10px;
+  background:radial-gradient(120% 70% at 50% 0%, rgba(124,200,255,.12), transparent 60%), var(--night);
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(14px, env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(14px, env(safe-area-inset-left,0px))}
+body.playing .cg-exit{display:inline-flex}
+body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin:0 auto;
+  max-width:calc((100vh - 200px) * 6 / 7 + 18px); max-width:calc((100dvh - 200px) * 6 / 7 + 18px)}
 .cg-tray{padding:9px; border-radius:16px; background:linear-gradient(160deg, #a8232b, #7d141b);
   box-shadow:0 18px 40px rgba(0,0,0,.45), inset 0 0 0 2px rgba(241,196,107,.55), inset 0 0 0 6px #8c1a21, inset 0 0 0 8px rgba(241,196,107,.35)}
 .cg-board{position:relative; aspect-ratio:6/7; border-radius:10px; overflow:hidden; touch-action:none; user-select:none; -webkit-user-select:none;
@@ -342,6 +355,8 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
     <h2 id="m1-title"></h2>
     <p class="muted" id="m1-desc"></p>
     <div class="cg-how" id="cg-how"></div>
+    <div class="m1-play" id="m1-play">
+    <button class="cg-exit" id="cg-exit" type="button">✕ 그만하기</button>
     <div class="cg-hud">
       <div class="cg-score"><small>점수</small><b id="cg-score">0</b></div>
       <div class="cg-best"><small>내 최고</small><b id="cg-best">0</b></div>
@@ -361,6 +376,7 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
           <button class="btn ghost small" id="cg-rank" hidden>최고 점수 순위 보기</button>
         </div>
       </div>
+    </div>
     </div>
     <button class="btn test" id="m1-skip" hidden>[테스트] 미션 1 통과 처리</button>
   </section>
@@ -875,7 +891,16 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
     $("cg-start").hidden = false; $("cg-start").textContent = "게임 시작";
     $("cg-next").hidden = !state.m1; $("cg-rank").hidden = !G1.best;
   }
+  function setPlaying(on){
+    document.documentElement.classList.toggle("playing", on);
+    document.body.classList.toggle("playing", on);
+    if(on) window.scrollTo(0, 0);
+  }
+  // 게임 중에는 손가락을 움직여도 페이지가 끌려가거나 확대되지 않게
+  document.addEventListener("touchmove", function(e){ if(document.body.classList.contains("playing")) e.preventDefault(); }, { passive:false });
+  boardEl.addEventListener("touchstart", function(e){ if(G) e.preventDefault(); }, { passive:false });
   function startGame(){
+    setPlaying(true);
     fillBoard(); G = null; chain = null; locked = false; drawLine();
     $("cg-score").textContent = "0"; setTimeUi(SECS); updateGoal();
     $("cg-start").hidden = true; $("cg-next").hidden = true; $("cg-rank").hidden = true; $("cg-msg").textContent = "";
@@ -914,8 +939,9 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
   function stopGame(){
     if(countTimer){ clearTimeout(countTimer); countTimer = null; }
     if(G){ cancelAnimationFrame(G.raf); G = null; }
-    chain = null; drawLine(); showIdle();
+    chain = null; drawLine(); showIdle(); setPlaying(false);
   }
+  $("cg-exit").addEventListener("click", stopGame);
   function enterGame(){
     $("cg-best").textContent = G1.best; updateGoal();
     if(!grid[0]) fillBoard();
