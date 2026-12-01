@@ -156,6 +156,16 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
   box-shadow:0 6px 18px rgba(0,0,0,.35); backdrop-filter:blur(6px)}
 .home-btn svg{width:16px; height:16px}
 .home-btn:focus-visible{outline:2px solid var(--ice); outline-offset:2px}
+.music-btn{position:fixed; z-index:40; top:calc(10px + env(safe-area-inset-top,0px)); right:max(12px, env(safe-area-inset-right,0px));
+  display:inline-flex; align-items:center; gap:6px; padding:8px 13px 8px 10px; border-radius:999px; cursor:pointer;
+  background:rgba(20,34,58,.88); color:var(--snow); border:1px solid var(--pine-2); font:700 13px var(--f-body);
+  box-shadow:0 6px 18px rgba(0,0,0,.35); backdrop-filter:blur(6px)}
+.music-btn svg{width:16px; height:16px}
+.music-btn.off{color:var(--frost)}
+.music-btn.off svg{opacity:.5}
+.music-btn:focus-visible{outline:2px solid var(--ice); outline-offset:2px}
+body.playing .music-btn{display:none}
+body.intro-top main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
 body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
 
 /* ───────── 미션 1: 선물 잇기 (30초 점수 게임) ───────── */
@@ -295,6 +305,11 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
 <button class="home-btn" id="home-btn" hidden aria-label="처음 화면으로">
   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3l7 6.5V17a1 1 0 0 1-1 1h-3.5v-5h-5v5H4a1 1 0 0 1-1-1z" fill="#f1c46b"/></svg>처음으로
 </button>
+
+<button class="music-btn" id="music-btn" hidden aria-label="배경음악 끄기">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3.5 17 2v11.2a2.6 2.6 0 1 1-1.6-2.4V5.6L9.6 6.6v8.6a2.6 2.6 0 1 1-1.6-2.4z" fill="#f1c46b"/></svg><span id="music-label">음악 끄기</span>
+</button>
+<audio id="bgm" src="assets/bgm.mp3" loop preload="auto"></audio>
 
 <main id="app">
 
@@ -631,7 +646,10 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     if(id === "s-rank") renderRank();
     if(id === "s-m1") enterGame(); else stopGame();
     if(id !== "s-bonus") stopBonusTimer();
+    document.body.classList.toggle("intro-top", !showHome);
+    curScreen = id; syncMusic();
   }
+  var curScreen = "";
   $("home-btn").addEventListener("click", function(){ if(!busy) go("s-intro"); });
   document.addEventListener("click", function(e){
     var el = e.target.closest("[data-go]");
@@ -1274,12 +1292,16 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   /* ---------- 오프닝 영상 ---------- */
   var op = $("opening"), ov = $("op-video");
   $("op-club").textContent = C.clubName;
+  var openingOn = false;
   function closeOpening(){
     if(op.hidden) return;
+    openingOn = false;
     op.classList.add("out"); ov.pause();
+    syncMusic(true);   // 버튼을 누른 그 순간에 음악을 시작해야 휴대폰이 재생을 허락해요
     setTimeout(function(){ op.hidden = true; op.classList.remove("out"); }, 800);
   }
   function playOpening(){
+    openingOn = true; syncMusic();
     op.classList.remove("out"); op.hidden = false; $("op-play").hidden = true;
     $("op-skip").textContent = "건너뛰기"; $("op-skip").classList.remove("op-enter");
     try { ov.currentTime = 0; } catch(e){}
@@ -1295,6 +1317,47 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     if(!ov.muted && ov.ended){ try { ov.currentTime = 0; } catch(e){} ov.play().catch(function(){}); }
   });
   $("op-replay").addEventListener("click", playOpening);
+
+  /* ---------- 배경음악 ---------- */
+  // 첫 화면·빨간 집·단서·최종·순위 화면에서만 흐르고, 게임과 미션 중에는 멈춰요.
+  var bgm = $("bgm"), BGM_ON = { "s-intro":1, "s-house":1, "s-clear":1, "s-final":1, "s-rank":1 };
+  var musicOn = true, fadeTimer = null;
+  try { musicOn = localStorage.getItem("bgm-off") !== "1"; } catch(e){}
+  bgm.volume = 0;
+  function fadeTo(v, done){
+    clearInterval(fadeTimer);
+    fadeTimer = setInterval(function(){
+      var d = v - bgm.volume;
+      if(Math.abs(d) < 0.05){ bgm.volume = v; clearInterval(fadeTimer); if(done) done(); return; }
+      var before = bgm.volume;
+      bgm.volume = Math.max(0, Math.min(1, bgm.volume + (d > 0 ? 0.05 : -0.08)));
+      // 아이폰은 볼륨 조절을 막아서 값이 그대로예요. 그럴 땐 바로 끝냄
+      if(bgm.volume === before){ clearInterval(fadeTimer); if(done) done(); }
+    }, 60);
+  }
+  function syncMusic(){
+    if(!bgm) return;
+    var btn = $("music-btn");
+    btn.hidden = openingOn || !curScreen;
+    btn.classList.toggle("off", !musicOn);
+    $("music-label").textContent = musicOn ? "음악 끄기" : "음악 켜기";
+    btn.setAttribute("aria-label", musicOn ? "배경음악 끄기" : "배경음악 켜기");
+    var want = musicOn && !openingOn && !!BGM_ON[curScreen] && !document.hidden;
+    if(want){
+      if(bgm.paused){ var p = bgm.play(); if(p && p.catch) p.catch(function(){}); }
+      fadeTo(0.55);
+    } else if(!bgm.paused){
+      fadeTo(0, function(){ bgm.pause(); });
+    }
+  }
+  $("music-btn").addEventListener("click", function(){
+    musicOn = !musicOn;
+    try { localStorage.setItem("bgm-off", musicOn ? "0" : "1"); } catch(e){}
+    syncMusic();
+  });
+  // 다시 들어온 사람은 오프닝이 없어서, 화면을 처음 누를 때 음악을 시작해요
+  document.addEventListener("pointerdown", function once(){ if(bgm.paused) syncMusic(); }, { capture:true });
+  document.addEventListener("visibilitychange", syncMusic);
 
   save();
   go(state.name ? "s-house" : "s-intro");
