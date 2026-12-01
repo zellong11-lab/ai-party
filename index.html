@@ -572,7 +572,9 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
   var state = fresh();
   try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved){ state = Object.assign(fresh(), saved); state.b = Object.assign(fresh().b, saved.b || {}); } } catch(e){}
   if(!state.id){ var r = new Uint32Array(2); crypto.getRandomValues(r); state.id = r[0].toString(36) + r[1].toString(36); }
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+    // 브리핑룸 중계(briefing-bridge.js)에 진행 상황을 알려요. 연결 안 돼 있으면 아무 일도 안 일어나요.
+    try { window.dispatchEvent(new CustomEvent("bjg:state", { detail: JSON.parse(JSON.stringify(state)) })); } catch(e){} }
 
   function toast(msg){ var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(function(){ t.hidden = true; }, 2400); }
   function naver(q){ return "https://map.naver.com/p/search/" + encodeURIComponent(q); }
@@ -1273,5 +1275,7 @@ body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
   if(!state.name) playOpening();
 })();
 </script>
+<!-- 브리핑룸 진행 중계 (선택). 파일이 없거나 연결이 안 돼도 게임에는 영향이 없어요. -->
+<script type="module" src="briefing-bridge.js"></script>
 </body>
 </html>

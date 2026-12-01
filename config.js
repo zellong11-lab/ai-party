@@ -18,6 +18,23 @@ window.GAME_CONFIG = {
   // 연결 방법은 "순위표-연결-가이드.md"를 보세요.
   backendUrl: "",
 
+  // ── 브리핑룸 진행 중계 (선택) ───────────────────────
+  // 게임 링크 끝에 ?room=방코드 를 붙이면 그 방에 진행 상황이 중계됩니다.
+  // (브리핑룸 > 방 설정 > "방진입게임 연결"에서 링크를 복사하세요)
+  // 아래 값은 원래 공개되는 값이라 이 파일에 있어도 괜찮습니다.
+  briefing: {
+    site: "https://hoping-c5892.web.app/",
+    room: "",
+    firebase: {
+      apiKey: "AIzaSyDwjPfGd8qK8FYavOdC7RoNtOw5umpPhWE",
+      authDomain: "hoping-c5892.firebaseapp.com",
+      projectId: "hoping-c5892",
+      storageBucket: "hoping-c5892.firebasestorage.app",
+      messagingSenderId: "529454975697",
+      appId: "1:529454975697:web:33966aafc43f0ee8e613f0"
+    }
+  },
+
   // ── 미션 1: 산타의 선물 잇기 (30초 점수 게임) ─────
   // 같은 선물 3개 이상을 손가락으로 이어서 터뜨리는 게임
   mission1: {
