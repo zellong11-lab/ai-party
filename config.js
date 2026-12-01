@@ -16,7 +16,7 @@ window.GAME_CONFIG = {
   // ── 순위표·사진 저장소 (구글 앱스스크립트 웹앱 주소) ──
   // 비워두면 순위와 사진이 각자 휴대폰에만 남습니다.
   // 연결 방법은 "순위표-연결-가이드.md"를 보세요.
-  backendUrl: "",
+  backendUrl: "https://script.google.com/macros/s/AKfycbyN3Z3CY-Dgluauv4kXKus6K6kGNHnV7S9E1Z8RU0_5d-aYTr8lZk1UOfhbeBJfu7wu/exec",
 
   // ── 브리핑룸 진행 중계 (선택) ───────────────────────
   // 게임 링크 끝에 ?room=방코드 를 붙이면 그 방에 진행 상황이 중계됩니다.
