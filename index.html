@@ -165,6 +165,7 @@ input[type=text]{width:100%; padding:13px 14px; border-radius:10px; border:1px s
 .music-btn.off svg{opacity:.5}
 .music-btn:focus-visible{outline:2px solid var(--ice); outline-offset:2px}
 body.playing .music-btn{display:none}
+body.opening-on .music-btn{z-index:61; right:auto; left:max(12px, env(safe-area-inset-left,0px)); background:rgba(80,0,0,.45); border-color:rgba(255,255,255,.45)}
 body.intro-top main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
 body.has-home main{padding-top:calc(60px + env(safe-area-inset-top,0px))}
 
@@ -1315,12 +1316,14 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   $("op-sound").addEventListener("click", function(){
     ov.muted = !ov.muted; $("op-sound").textContent = ov.muted ? "소리 켜기" : "소리 끄기";
     if(!ov.muted && ov.ended){ try { ov.currentTime = 0; } catch(e){} ov.play().catch(function(){}); }
+    syncMusic();
   });
+  ov.addEventListener("ended", function(){ syncMusic(); });
   $("op-replay").addEventListener("click", playOpening);
 
   /* ---------- 배경음악 ---------- */
-  // 첫 화면·빨간 집·단서·최종·순위 화면에서만 흐르고, 게임과 미션 중에는 멈춰요.
-  var bgm = $("bgm"), BGM_ON = { "s-intro":1, "s-house":1, "s-clear":1, "s-final":1, "s-rank":1 };
+  // 첫 화면(오프닝)부터 모든 화면에서 계속 흐르고, 오른쪽 위(오프닝 중에는 왼쪽 위) 버튼으로 끌 수 있어요.
+  var bgm = $("bgm");
   var musicOn = true, fadeTimer = null;
   try { musicOn = localStorage.getItem("bgm-off") !== "1"; } catch(e){}
   bgm.volume = 0;
@@ -1338,11 +1341,14 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   function syncMusic(){
     if(!bgm) return;
     var btn = $("music-btn");
-    btn.hidden = openingOn || !curScreen;
+    btn.hidden = !curScreen;
+    document.body.classList.toggle("opening-on", openingOn);
     btn.classList.toggle("off", !musicOn);
     $("music-label").textContent = musicOn ? "음악 끄기" : "음악 켜기";
     btn.setAttribute("aria-label", musicOn ? "배경음악 끄기" : "배경음악 켜기");
-    var want = musicOn && !openingOn && !!BGM_ON[curScreen] && !document.hidden;
+    // 모든 화면에서 계속 흘러요. 오프닝 영상의 소리를 켰을 때만 잠깐 쉬어요.
+    var videoLoud = openingOn && !ov.muted && !ov.paused && !ov.ended;
+    var want = musicOn && !document.hidden && !videoLoud;
     if(want){
       if(bgm.paused){ var p = bgm.play(); if(p && p.catch) p.catch(function(){}); }
       fadeTo(0.55);
