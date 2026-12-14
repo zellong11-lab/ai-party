@@ -320,6 +320,13 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
 .board-wrap{overflow-x:auto}
 
 .admin{border-color:var(--ice); scroll-margin-top:70px}
+.as-form{display:flex; flex-direction:column; gap:10px; margin-top:22px; padding-top:18px; border-top:1px solid var(--pine-2)}
+.as-form fieldset{border:1px solid var(--pine-2); border-radius:12px; padding:12px; margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+.as-form legend{padding:0 6px; font-weight:700; color:var(--ice); font-size:14px}
+.as-form label{font-size:12px; color:var(--frost); margin-top:4px}
+.as-form input{width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--pine-2); background:rgba(11,18,32,.7); color:var(--snow); font:500 16px var(--f-body)}
+.as-form .as-row{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.as-form .btn.small{align-self:flex-start; margin-top:4px}
 .admin-badge{position:fixed; z-index:41; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
   appearance:none; border:0; border-radius:999px; padding:9px 16px; cursor:pointer;
   background:var(--ice); color:var(--night); font:800 13px var(--f-body); box-shadow:0 6px 18px rgba(0,0,0,.4)}
@@ -567,6 +574,41 @@ body.playing .admin-badge{display:none}
       <button class="btn ghost small" id="ad-off">관리자 모드 끄기</button>
     </div>
     <p class="muted" id="ad-out" style="margin-top:8px"></p>
+
+    <form class="as-form" id="as-form" autocomplete="off">
+      <h2>현장 설정</h2>
+      <p class="muted">여기서 저장하면 노트북 없이 바로 모든 참가자 화면에 반영돼요. 바꾸지 않을 칸은 그대로 두세요.</p>
+
+      <fieldset>
+        <legend>미션 3 · 집결지</legend>
+        <label for="as-mp-name">장소 이름</label><input type="text" id="as-mp-name">
+        <label for="as-mp-addr">주소</label><input type="text" id="as-mp-addr">
+        <div class="as-row">
+          <div><label for="as-mp-lat">위도</label><input type="text" id="as-mp-lat" inputmode="decimal"></div>
+          <div><label for="as-mp-lng">경도</label><input type="text" id="as-mp-lng" inputmode="decimal"></div>
+        </div>
+        <button class="btn ghost small" type="button" id="as-here">지금 내 위치를 집결지로</button>
+        <label for="as-mp-rad">인증 반경(미터)</label><input type="text" id="as-mp-rad" inputmode="numeric">
+      </fieldset>
+
+      <fieldset>
+        <legend>최종 장소 (모든 미션 후 공개)</legend>
+        <label for="as-f-name">가게 이름</label><input type="text" id="as-f-name">
+        <label for="as-f-addr">주소</label><input type="text" id="as-f-addr">
+        <label for="as-f-time">날짜·시간</label><input type="text" id="as-f-time">
+        <label for="as-f-note">안내 문구</label><input type="text" id="as-f-note">
+        <label for="as-f-map">지도 검색어 (가게 이름 추천)</label><input type="text" id="as-f-map">
+      </fieldset>
+
+      <fieldset>
+        <legend>운영진 코드 (GPS 안 될 때)</legend>
+        <label for="as-staff">새 운영진 코드</label><input type="text" id="as-staff" inputmode="numeric" placeholder="바꾸지 않으려면 비워두세요">
+      </fieldset>
+
+      <label for="as-pin">관리자 비밀번호</label><input type="password" id="as-pin" inputmode="numeric" autocomplete="off">
+      <button class="btn" type="submit" id="as-save">저장하고 바로 반영</button>
+      <p class="mark" id="as-out" aria-live="polite"></p>
+    </form>
   </section>
 </main>
 
@@ -1165,6 +1207,38 @@ body.playing .admin-badge{display:none}
   function stopStatus(){ clearTimeout(stTimer); stTimer = null; }
   $("st-refresh").addEventListener("click", renderStatus);
 
+  /* ---------- 현장 설정 (관리자가 휴대폰으로 저장한 값이 config·secret보다 우선) ---------- */
+  function renderMeet(){
+    $("mp-name").textContent = MP.name; $("mp-addr").textContent = MP.address;
+    $("mp-naver").href = naver(MP.address); $("mp-kakao").href = kakao(MP.address);
+    if($("ad-rad")) $("ad-rad").textContent = MP.radius + "m";
+  }
+  function applySettings(s){
+    if(!s) return;
+    var m = s.meetPoint || {};
+    if(m.name) MP.name = String(m.name);
+    if(m.address) MP.address = String(m.address);
+    if(isFinite(m.lat) && Number(m.lat)) MP.lat = Number(m.lat);
+    if(isFinite(m.lng) && Number(m.lng)) MP.lng = Number(m.lng);
+    if(isFinite(m.radius) && Number(m.radius) > 0) MP.radius = Number(m.radius);
+    if(s.finalSealed) S.final = s.finalSealed;
+    if(s.staffCodeHash) S.staffCodeHash = s.staffCodeHash;
+    renderMeet();
+    if(!$("s-final").hidden) renderFinal();
+  }
+  function loadSettings(){
+    if(!C.backendUrl) return Promise.resolve(null);
+    return fetch(C.backendUrl + (C.backendUrl.indexOf("?") === -1 ? "?" : "&") + "action=settings&t=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if(j && j.ok && j.settings){ applySettings(j.settings); try { localStorage.setItem("bjg-settings", JSON.stringify(j.settings)); } catch(e){} }
+        return j && j.settings;
+      }).catch(function(){ return null; });
+  }
+  // 지난번 받아둔 값부터 바로 쓰고, 서버에서 최신 값을 받아오면 덮어써요
+  try { applySettings(JSON.parse(localStorage.getItem("bjg-settings") || "null")); } catch(e){}
+  var settingsReady = loadSettings();
+
   /* ---------- 관리자 ---------- */
   if(ADMIN){
     $("admin").hidden = false; $("ad-rad").textContent = MP.radius + "m";
@@ -1194,6 +1268,58 @@ body.playing .admin-badge{display:none}
     $("ad-off").addEventListener("click", function(){
       try{ localStorage.removeItem("bjg-admin"); }catch(e){}
       location.href = location.pathname;
+    });
+
+    // 현장 설정 폼: 지금 적용된 값으로 채우기
+    function fillAdminForm(){
+      $("as-mp-name").value = MP.name || ""; $("as-mp-addr").value = MP.address || "";
+      $("as-mp-lat").value = MP.lat || ""; $("as-mp-lng").value = MP.lng || ""; $("as-mp-rad").value = MP.radius || 100;
+      var F = {}; try { F = JSON.parse(X.unseal(S.final)); } catch(e){}
+      $("as-f-name").value = F.name || ""; $("as-f-addr").value = F.address || ""; $("as-f-time").value = F.time || "";
+      $("as-f-note").value = F.note || ""; $("as-f-map").value = F.mapQuery || "";
+    }
+    fillAdminForm();
+    settingsReady.then(function(s){ if(s) fillAdminForm(); });
+    $("as-here").addEventListener("click", function(){
+      var put = function(c){ $("as-mp-lat").value = c.latitude.toFixed(7); $("as-mp-lng").value = c.longitude.toFixed(7);
+        $("as-out").className = "mark ok"; $("as-out").textContent = "지금 위치를 넣었어요 (GPS 오차 약 " + Math.round(c.accuracy) + "m). 저장을 눌러야 반영돼요."; };
+      if(last){ put(last); return; }
+      if(!("geolocation" in navigator)){ $("as-out").textContent = "이 브라우저는 위치를 지원하지 않아요."; return; }
+      $("as-out").className = "mark"; $("as-out").textContent = "위치를 찾는 중…";
+      navigator.geolocation.getCurrentPosition(function(p){ last = p.coords; put(p.coords); },
+        function(err){ $("as-out").className = "mark bad"; $("as-out").textContent = "위치를 가져오지 못했어요: " + (err && err.message || ""); },
+        { enableHighAccuracy:true, maximumAge:0, timeout:20000 });
+    });
+    $("as-form").addEventListener("submit", function(e){
+      e.preventDefault();
+      var out = $("as-out"), pin = $("as-pin").value.trim();
+      if(!C.backendUrl){ out.className = "mark bad"; out.textContent = "구글 시트 서버가 연결돼 있지 않아 저장할 수 없어요."; return; }
+      if(!pin){ out.className = "mark bad"; out.textContent = "관리자 비밀번호를 입력하세요."; $("as-pin").focus(); return; }
+      var lat = Number($("as-mp-lat").value), lng = Number($("as-mp-lng").value), rad = Number($("as-mp-rad").value) || 100;
+      if(!(lat > 30 && lat < 40 && lng > 120 && lng < 135)){ out.className = "mark bad"; out.textContent = "위도·경도가 올바르지 않아요. '지금 내 위치를 집결지로'를 눌러보세요."; return; }
+      var final = { name:$("as-f-name").value.trim(), address:$("as-f-addr").value.trim(), time:$("as-f-time").value.trim(),
+                    note:$("as-f-note").value.trim(), mapQuery:$("as-f-map").value.trim() };
+      if(!final.name || !final.address){ out.className = "mark bad"; out.textContent = "최종 장소 이름과 주소를 입력하세요."; return; }
+      var staff = $("as-staff").value.trim();
+      $("as-save").disabled = true; out.className = "mark"; out.textContent = "저장하는 중…";
+      (staff ? X.hash(staff) : Promise.resolve(S.staffCodeHash)).then(function(h){
+        var settings = {
+          meetPoint:{ name:$("as-mp-name").value.trim() || MP.name, address:$("as-mp-addr").value.trim() || MP.address, lat:lat, lng:lng, radius:rad },
+          finalSealed: X.seal(JSON.stringify(final)),
+          staffCodeHash: h,
+          savedAt: Date.now()
+        };
+        return api({ action:"settings", pin:pin, settings:settings }).then(function(){
+          applySettings(settings);
+          try { localStorage.setItem("bjg-settings", JSON.stringify(settings)); } catch(e){}
+          $("as-staff").value = "";
+          out.className = "mark ok"; out.textContent = "저장했어요! 참가자 화면에 바로 반영돼요." + (staff ? " 새 운영진 코드도 적용됐어요." : "");
+          toast("현장 설정을 저장했어요");
+        });
+      }).catch(function(err){
+        out.className = "mark bad";
+        out.textContent = err && err.message === "bad_pin" ? "관리자 비밀번호가 틀렸어요." : "저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러주세요.";
+      }).then(function(){ $("as-save").disabled = false; });
     });
     // 화면 아래쪽 관리자 상자로 바로 가는 표시
     var badge = document.createElement("button");
