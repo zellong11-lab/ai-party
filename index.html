@@ -69,6 +69,15 @@ p{margin:0}
 #opening .op-enter{background:#fff; color:#8c0000; border:0; padding:14px 28px; font-size:16px; box-shadow:0 8px 24px rgba(0,0,0,.35)}
 #opening .op-play{position:absolute; z-index:2; left:50%; top:50%; transform:translate(-50%,-50%)}
 .op-replay{background:none; border:0; color:var(--frost); font:500 13px var(--f-body); text-decoration:underline; cursor:pointer; align-self:center}
+/* 입장 대기 */
+.wait-card{display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; border-color:var(--gold); padding-block:22px}
+.wait-icon{width:44px; height:44px; color:var(--gold); animation:flip 2.4s ease-in-out infinite}
+.wait-icon svg{width:100%; height:100%}
+@keyframes flip{0%,40%{transform:rotate(0)} 50%,90%{transform:rotate(180deg)} 100%{transform:rotate(180deg)}}
+.wait-big{font:700 clamp(22px, 6.4vw, 28px)/1.35 var(--f-display); color:var(--gold); text-wrap:balance}
+.game-state{display:flex; align-items:center; gap:8px; font-weight:700}
+.game-state i{width:10px; height:10px; border-radius:50%; background:var(--ember)}
+.game-state.on i{background:var(--ok); box-shadow:0 0 10px var(--ok)}
 .hero-key{position:relative; width:min(72vw, 320px); aspect-ratio:1; margin:4px auto 0; max-width:100%; border-radius:50%; overflow:hidden;
   background:url("assets/key.webp") center/128% no-repeat;
   box-shadow:0 0 0 2px rgba(241,196,107,.35), 0 0 60px rgba(124,200,255,.25), inset 0 0 50px rgba(11,18,32,.6);
@@ -365,11 +374,19 @@ body.playing .admin-badge{display:none}
     <h1 id="intro-title"></h1>
     <div class="hero-key" role="img" aria-label="밤의 숲 위에 떠 있는 빛나는 열쇠"></div>
     <p class="story">송년회장의 문이 잠겼습니다.<br>빨간 집에 걸린 <em>세 개의 문</em>을 차례로 열고<br>잃어버린 열쇠를 되찾으면<br>송년회장이 공개됩니다.</p>
-    <div class="card q">
+    <div class="card q" id="name-card">
       <label for="player">참가자 이름</label>
       <input type="text" id="player" maxlength="20" placeholder="예: 김에이아이" autocomplete="nickname">
     </div>
     <button class="btn" id="btn-start">빨간 집으로 가기</button>
+    <div class="card wait-card" id="wait-card" hidden aria-live="polite">
+      <div class="wait-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3v3.5a4 4 0 0 0 1.6 3.2L12 12l2.4-2.3A4 4 0 0 0 16 6.5V3M8 21v-3.5a4 4 0 0 1 1.6-3.2L12 12l2.4 2.3a4 4 0 0 1 1.6 3.2V21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="eyebrow">잠시만 기다려 주세요</div>
+      <div class="wait-big" id="wait-notice"></div>
+      <p class="muted" id="wait-who"></p>
+      <p class="muted">진행자가 게임을 시작하면 이 화면에서 바로 열려요. 화면을 켜 두세요.</p>
+      <button class="op-replay" id="wait-edit" type="button">이름 바꾸기</button>
+    </div>
     <button class="op-replay" id="op-replay">오프닝 다시 보기</button>
   </section>
 
@@ -382,7 +399,7 @@ body.playing .admin-badge{display:none}
     <div class="house-stage">
       <div class="house" id="house">
         <img class="house-img" src="assets/house.webp" alt="눈 덮인 빨간 크리스마스 집. 지붕의 둥근 창, 2층 문 두 개, 1층 현관문이 있다">
-        <button class="door round" id="door4" data-n="4" style="--x:534; --y:206; --w:132; --h:132" aria-label="별 문: 순위결정전">
+        <button class="door round" id="door4" data-n="4" style="--x:534; --y:206; --w:132; --h:132" aria-label="별 문: 보너스 게임">
           <span class="inside"><small></small></span><span class="panel"></span><span class="tag">★</span>
         </button>
         <button class="door" id="door1" data-n="1" style="--x:368; --y:418; --w:144; --h:180" aria-label="1번 문">
@@ -576,8 +593,17 @@ body.playing .admin-badge{display:none}
     <p class="muted" id="ad-out" style="margin-top:8px"></p>
 
     <form class="as-form" id="as-form" autocomplete="off">
-      <h2>현장 설정</h2>
-      <p class="muted">여기서 저장하면 노트북 없이 바로 모든 참가자 화면에 반영돼요. 바꾸지 않을 칸은 그대로 두세요.</p>
+      <h2>현장 운영</h2>
+      <p class="muted">여기서 바꾸면 노트북 없이 바로 모든 참가자 화면에 반영돼요. 먼저 관리자 비밀번호를 넣어주세요.</p>
+      <label for="as-pin">관리자 비밀번호</label><input type="password" id="as-pin" inputmode="numeric" autocomplete="off">
+
+      <fieldset>
+        <legend>게임 진행</legend>
+        <div class="game-state" id="gs-state"><i></i><span id="gs-text">확인하는 중…</span></div>
+        <button class="btn" type="button" id="gs-start">게임 시작 (모두 입장)</button>
+        <button class="btn ghost small" type="button" id="gs-stop" hidden>다시 입장 막기</button>
+        <p class="mark" id="gs-out" aria-live="polite"></p>
+      </fieldset>
 
       <fieldset>
         <legend>미션 3 · 집결지</legend>
@@ -605,9 +631,15 @@ body.playing .admin-badge{display:none}
         <label for="as-staff">새 운영진 코드</label><input type="text" id="as-staff" inputmode="numeric" placeholder="바꾸지 않으려면 비워두세요">
       </fieldset>
 
-      <label for="as-pin">관리자 비밀번호</label><input type="password" id="as-pin" inputmode="numeric" autocomplete="off">
-      <button class="btn" type="submit" id="as-save">저장하고 바로 반영</button>
+      <button class="btn" type="submit" id="as-save">장소·코드 저장하고 바로 반영</button>
       <p class="mark" id="as-out" aria-live="polite"></p>
+
+      <fieldset>
+        <legend>현황판 비우기</legend>
+        <p class="muted" style="margin:0">리허설·테스트 기록을 지우고 현황판을 0명부터 다시 시작해요. 인증 사진은 지우지 않아요.</p>
+        <button class="btn ghost small" type="button" id="as-reset">현황판 비우기</button>
+        <p class="mark" id="as-reset-out" aria-live="polite"></p>
+      </fieldset>
     </form>
   </section>
 </main>
@@ -689,7 +721,10 @@ body.playing .admin-badge{display:none}
     window.scrollTo(0,0);
     var showHome = id !== "s-intro";
     $("home-btn").hidden = !showHome; document.body.classList.toggle("has-home", showHome);
-    if(id === "s-intro") $("btn-start").textContent = state.start ? "이어서 하기" : "빨간 집으로 가기";
+    if(id === "s-intro"){
+      $("btn-start").textContent = state.start ? "이어서 하기" : "빨간 집으로 가기";
+      if(state.name && !canEnter()) showWaiting(); else if(waiting) hideWaiting();
+    }
     if(id === "s-house") renderHouse();
     if(id === "s-final") renderFinal();
     if(id === "s-photo") renderPhoto();
@@ -700,6 +735,9 @@ body.playing .admin-badge{display:none}
     curScreen = id; syncMusic();
   }
   var curScreen = "";
+  // 게임이 시작됐는지 (서버 값). 서버가 없으면 늘 열려 있어요.
+  var GAME_STARTED = !C.backendUrl;
+  try { if(localStorage.getItem("bjg-started") === "1") GAME_STARTED = true; } catch(e){}
   $("home-btn").addEventListener("click", function(){ if(!busy) go("s-intro"); });
   document.addEventListener("click", function(e){
     var el = e.target.closest("[data-go]");
@@ -717,8 +755,30 @@ body.playing .admin-badge{display:none}
     var changed = state.name !== n;
     state.name = n; if(!state.start) state.start = Date.now(); save();
     if(changed) postProgress();
+    if(!canEnter()){ showWaiting(); return; }
     go("s-house");
   });
+
+  /* ---------- 입장 대기: 관리자가 '게임 시작'을 누를 때까지 ---------- */
+  var waitTimer = null, waiting = false;
+  function canEnter(){ return ADMIN || !C.backendUrl || GAME_STARTED; }
+  function showWaiting(){
+    waiting = true;
+    $("name-card").hidden = true; $("btn-start").hidden = true; $("wait-card").hidden = false;
+    $("wait-notice").textContent = C.openNotice || "곧 공개됩니다";
+    $("wait-who").textContent = state.name ? state.name + "님, 입장 등록이 끝났어요." : "";
+    clearInterval(waitTimer);
+    waitTimer = setInterval(function(){ if(!document.hidden) loadSettings().then(checkStarted); }, 8000);
+  }
+  function hideWaiting(){
+    waiting = false; clearInterval(waitTimer); waitTimer = null;
+    $("name-card").hidden = false; $("btn-start").hidden = false; $("wait-card").hidden = true;
+  }
+  function checkStarted(){
+    if(waiting && canEnter()){ hideWaiting(); toast("게임이 시작됐어요!"); go("s-house"); }
+  }
+  $("wait-edit").addEventListener("click", function(){ hideWaiting(); $("player").focus(); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && waiting) loadSettings().then(checkStarted); });
 
   /* ---------- 어드벤트 하우스 ---------- */
   var PM = C.photoMissions || [];
@@ -1175,7 +1235,7 @@ body.playing .admin-badge{display:none}
   /* ---------- 현황판 ---------- */
   // 모든 참가자의 진행 상황을 보여줘요. 화면을 보고 있는 동안 15초마다 새로고침.
   var stTimer = null;
-  function statusText(s){ return s >= 3 ? "완료" : "미션 " + (s + 1) + " 진행중"; }
+  function statusText(s){ return s >= 3 ? "완료" : (s === 0 && !GAME_STARTED ? "입장 대기" : "미션 " + (s + 1) + " 진행중"); }
   function drawStatus(players){
     var ul = $("st-list"); ul.textContent = "";
     if(!players.length){ var e = document.createElement("li"); e.className = "empty"; e.textContent = "아직 참가자가 없어요."; ul.appendChild(e); return; }
@@ -1232,8 +1292,20 @@ body.playing .admin-badge{display:none}
       .then(function(r){ return r.json(); })
       .then(function(j){
         if(j && j.ok && j.settings){ applySettings(j.settings); try { localStorage.setItem("bjg-settings", JSON.stringify(j.settings)); } catch(e){} }
+        if(j && j.ok && typeof j.started === "boolean"){
+          GAME_STARTED = j.started;
+          try { localStorage.setItem("bjg-started", j.started ? "1" : "0"); } catch(e){}
+          if(typeof renderGameState === "function") renderGameState();
+        }
         return j && j.settings;
       }).catch(function(){ return null; });
+  }
+  // 관리자 화면의 '게임 진행' 표시 (관리자가 아니면 아무것도 안 함)
+  function renderGameState(){
+    if(!ADMIN) return;
+    $("gs-state").className = "game-state" + (GAME_STARTED ? " on" : "");
+    $("gs-text").textContent = GAME_STARTED ? "진행중 · 참가자가 입장할 수 있어요" : "입장 대기 · 참가자는 '" + (C.openNotice || "곧 공개") + "' 화면에서 기다려요";
+    $("gs-start").hidden = GAME_STARTED; $("gs-stop").hidden = !GAME_STARTED;
   }
   // 지난번 받아둔 값부터 바로 쓰고, 서버에서 최신 값을 받아오면 덮어써요
   try { applySettings(JSON.parse(localStorage.getItem("bjg-settings") || "null")); } catch(e){}
@@ -1268,6 +1340,46 @@ body.playing .admin-badge{display:none}
     $("ad-off").addEventListener("click", function(){
       try{ localStorage.removeItem("bjg-admin"); }catch(e){}
       location.href = location.pathname;
+    });
+
+    // 위험한 버튼은 두 번 눌러야 실행
+    function twoStep(btn, label, run){
+      var armed = false, t = null, orig = btn.textContent;
+      btn.addEventListener("click", function(){
+        if(!armed){ armed = true; btn.textContent = label; t = setTimeout(function(){ armed = false; btn.textContent = orig; }, 4000); return; }
+        clearTimeout(t); armed = false; btn.textContent = orig; run();
+      });
+    }
+    function pinOrAsk(out){
+      var pin = $("as-pin").value.trim();
+      if(!C.backendUrl){ out.className = "mark bad"; out.textContent = "구글 시트 서버가 연결돼 있지 않아요."; return ""; }
+      if(!pin){ out.className = "mark bad"; out.textContent = "맨 위 관리자 비밀번호를 먼저 입력하세요."; $("as-pin").focus(); return ""; }
+      return pin;
+    }
+    function setStarted(on){
+      var out = $("gs-out"), pin = pinOrAsk(out); if(!pin) return;
+      out.className = "mark"; out.textContent = on ? "게임을 시작하는 중…" : "입장을 막는 중…";
+      api({ action:"start", pin:pin, started:on }).then(function(){
+        GAME_STARTED = on; try { localStorage.setItem("bjg-started", on ? "1" : "0"); } catch(e){}
+        renderGameState();
+        out.className = "mark ok"; out.textContent = on ? "게임을 시작했어요! 기다리던 참가자 화면이 몇 초 안에 열려요." : "입장을 다시 막았어요.";
+        toast(on ? "게임 시작!" : "입장을 막았어요");
+      }).catch(function(err){
+        out.className = "mark bad"; out.textContent = err && err.message === "bad_pin" ? "관리자 비밀번호가 틀렸어요." : "바꾸지 못했어요. 인터넷 연결을 확인해 주세요.";
+      });
+    }
+    renderGameState();
+    $("gs-start").addEventListener("click", function(){ setStarted(true); });
+    twoStep($("gs-stop"), "한 번 더 누르면 입장을 막아요", function(){ setStarted(false); });
+    twoStep($("as-reset"), "한 번 더 누르면 현황판을 비워요", function(){
+      var out = $("as-reset-out"), pin = pinOrAsk(out); if(!pin) return;
+      out.className = "mark"; out.textContent = "비우는 중…";
+      api({ action:"reset", pin:pin }).then(function(j){
+        out.className = "mark ok"; out.textContent = "현황판을 비웠어요 (" + (j.cleared || 0) + "줄 삭제).";
+        toast("현황판을 비웠어요");
+      }).catch(function(err){
+        out.className = "mark bad"; out.textContent = err && err.message === "bad_pin" ? "관리자 비밀번호가 틀렸어요." : "비우지 못했어요. 인터넷 연결을 확인해 주세요.";
+      });
     });
 
     // 현장 설정 폼: 지금 적용된 값으로 채우기
@@ -1429,8 +1541,13 @@ body.playing .admin-badge{display:none}
   document.addEventListener("visibilitychange", syncMusic);
 
   save();
-  go(state.name ? "s-house" : "s-intro");
+  go(state.name && canEnter() ? "s-house" : "s-intro");
   if(!state.name) playOpening();
+  // 서버에서 최신 시작 여부를 받아오면 다시 판단
+  settingsReady.then(function(){
+    if(waiting) checkStarted();
+    else if(state.name && !canEnter() && curScreen === "s-house" && stage() === 0) go("s-intro");
+  });
 })();
 </script>
 <!-- 브리핑룸 진행 중계 (선택). 파일이 없거나 연결이 안 돼도 게임에는 영향이 없어요. -->
