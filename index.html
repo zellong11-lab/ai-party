@@ -228,6 +228,40 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
 .polaroid .cap{position:absolute; left:0; right:0; bottom:10px; text-align:center; color:#3a2a1a; font-family:var(--f-display); font-size:15px}
 .file-hidden{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none}
 
+/* ───────── 미션 카드 (한 장씩 열림) ───────── */
+.topline{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.topline .back{align-self:center}
+.pill{appearance:none; border:1px solid var(--pine-2); background:rgba(20,34,58,.7); color:var(--snow); font:700 13px var(--f-body); padding:7px 14px; border-radius:999px; cursor:pointer; flex:0 0 auto}
+.pill:focus-visible{outline:2px solid var(--ice); outline-offset:2px}
+.steps{display:grid; grid-template-columns:repeat(3, 1fr); gap:6px}
+.steps i{height:6px; border-radius:3px; background:var(--pine-2)}
+.steps i.done{background:var(--gold)}
+.steps i.now{background:linear-gradient(90deg, var(--gold), var(--ember)); box-shadow:0 0 10px rgba(241,196,107,.6)}
+.mcard{display:flex; flex-direction:column; gap:12px}
+.mtag{display:inline-block; align-self:flex-start; padding:3px 10px; border-radius:999px; background:rgba(179,38,46,.25); color:#ffb3b3; border:1px solid rgba(255,138,138,.35); font:700 12px var(--f-body); letter-spacing:.04em}
+.mcard h2{font-size:22px}
+.mlabel{font-size:13px; font-weight:700; color:var(--frost); margin-top:4px}
+.shot{position:relative; display:grid; place-items:center; min-height:150px; border:2px dashed rgba(159,176,201,.45); border-radius:14px; background:rgba(11,18,32,.45); cursor:pointer; overflow:hidden; transition:border-color .2s, background .2s}
+.shot:hover{border-color:var(--gold); background:rgba(241,196,107,.06)}
+.shot-empty{display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--frost); font-size:14px; padding:24px}
+.shot-empty svg{width:34px; height:34px; color:var(--gold)}
+.shot img{display:block; width:100%; max-height:340px; object-fit:contain; background:#000}
+.shot.has{border-style:solid; border-color:var(--gold)}
+#ph-send:disabled{background:var(--pine-2); color:var(--frost); box-shadow:none}
+
+/* ───────── 현황판 ───────── */
+.status-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.status-list li{display:flex; align-items:center; gap:12px; padding:12px 2px; border-bottom:1px solid rgba(28,46,77,.8)}
+.status-list li:last-child{border-bottom:0}
+.status-list li.me{background:rgba(241,196,107,.08); border-radius:10px; padding-left:10px; padding-right:10px}
+.status-list .nm{flex:1; min-width:0; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.status-list .bar{display:grid; grid-template-columns:repeat(3, 14px); gap:3px}
+.status-list .bar i{height:6px; border-radius:3px; background:var(--pine-2)}
+.status-list .bar i.on{background:var(--gold)}
+.status-list .st{flex:0 0 auto; font-size:13px; font-weight:700; color:var(--frost); min-width:86px; text-align:right}
+.status-list .st.done{color:var(--ok)}
+.status-list .empty{justify-content:center; color:var(--frost); font-size:14px}
+
 /* ───────── 미션 3: GPS / AR ───────── */
 .radar{position:relative; width:200px; height:200px; margin:0 auto; max-width:100%}
 .radar svg{width:100%; height:100%}
@@ -353,6 +387,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     </div>
     <div class="card legend" id="legend"></div>
     <button class="btn" id="btn-to-final" hidden>송년회장 다시 보기</button>
+    <button class="btn ghost" data-go="s-status">현황판 보기</button>
   </section>
 
   <!-- 문 사이 단서 -->
@@ -364,10 +399,10 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     <button class="back" data-go="s-house" style="align-self:center">빨간 집 보기</button>
   </section>
 
-  <!-- 미션 1: 선물 잇기 -->
-  <section class="screen" id="s-m1" hidden>
+  <!-- 보너스 게임: 선물 잇기 (지붕 별 문) -->
+  <section class="screen" id="s-game" hidden>
     <button class="back" data-go="s-house">← 빨간 집</button>
-    <div class="eyebrow">첫 번째 문</div>
+    <div class="eyebrow">보너스 게임 · 지붕 별 문</div>
     <h2 id="m1-title"></h2>
     <p class="muted" id="m1-desc"></p>
     <div class="cg-how" id="cg-how"></div>
@@ -388,49 +423,48 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
           <div class="big" id="cg-big">준비됐나요?</div>
           <p class="sub" id="cg-msg"></p>
           <button class="btn" id="cg-start">게임 시작</button>
-          <button class="btn red" id="cg-next" hidden>두 번째 문 열기</button>
-          <button class="btn ghost small" id="cg-rank" hidden>최고 점수 순위 보기</button>
+          <button class="btn ghost small" data-go="s-house">빨간 집으로</button>
         </div>
       </div>
     </div>
     </div>
-    <button class="btn test" id="m1-skip" hidden>[테스트] 미션 1 통과 처리</button>
   </section>
 
-  <!-- 미션 2: 인증샷 -->
-  <section class="screen" id="s-m2" hidden>
-    <button class="back" data-go="s-house">← 빨간 집</button>
-    <div class="eyebrow">두 번째 문</div>
-    <h2 id="m2-title"></h2>
-    <div class="card">
-      <dl class="kv">
-        <dt>장소</dt><dd id="m2-place"></dd>
-        <dt>미션</dt><dd id="m2-task"></dd>
-      </dl>
-      <div class="row" id="m2-maps" style="margin-top:12px">
-        <a class="btn ghost small" id="m2-naver" target="_blank" rel="noopener">네이버 지도</a>
-        <a class="btn ghost small" id="m2-kakao" target="_blank" rel="noopener">카카오맵</a>
+  <!-- 미션 1·2: 사진 인증 카드 (한 장씩 열림) -->
+  <section class="screen" id="s-photo" hidden>
+    <div class="topline">
+      <button class="back" data-go="s-house">← 빨간 집</button>
+      <button class="pill" data-go="s-status">현황판</button>
+    </div>
+    <div class="steps" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="card mcard">
+      <span class="mtag" id="ph-tag">미션 1</span>
+      <h2 id="ph-title"></h2>
+      <p class="muted" id="ph-desc"></p>
+      <div class="row" id="ph-maps">
+        <a class="btn ghost small" id="ph-naver" target="_blank" rel="noopener">네이버 지도</a>
+        <a class="btn ghost small" id="ph-kakao" target="_blank" rel="noopener">카카오맵</a>
       </div>
+      <span class="mlabel">인증샷</span>
+      <label class="shot" for="ph-file" id="ph-drop">
+        <span class="shot-empty" id="ph-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>눌러서 사진 촬영/선택</span>
+        <img id="ph-img" alt="올린 인증 사진" hidden>
+      </label>
+      <input class="file-hidden" type="file" id="ph-file" accept="image/*">
+      <button class="btn red" id="ph-send" disabled>인증하고 다음 미션 받기</button>
+      <div class="mark center" id="ph-mark" aria-live="polite"></div>
     </div>
-    <div class="polaroid" id="m2-frame" hidden>
-      <img id="m2-img" alt="올린 인증 사진">
-      <div class="cap" id="m2-cap"></div>
-    </div>
-    <div class="row">
-      <label class="btn" for="m2-cam">카메라로 찍기</label>
-      <label class="btn ghost" for="m2-file">앨범에서 고르기</label>
-    </div>
-    <input class="file-hidden" type="file" id="m2-cam" accept="image/*" capture="environment">
-    <input class="file-hidden" type="file" id="m2-file" accept="image/*">
-    <button class="btn red" id="m2-send" hidden>이 사진으로 인증하기</button>
-    <div class="mark center" id="m2-mark" aria-live="polite"></div>
-    <button class="btn test" id="m2-skip" hidden>[테스트] 미션 2 통과 처리</button>
+    <button class="btn test" id="ph-skip" hidden>[테스트] 이 미션 통과 처리</button>
   </section>
 
   <!-- 미션 3: 잃어버린 열쇠 -->
   <section class="screen" id="s-m3" hidden>
-    <button class="back" data-go="s-house">← 빨간 집</button>
-    <div class="eyebrow">세 번째 문</div>
+    <div class="topline">
+      <button class="back" data-go="s-house">← 빨간 집</button>
+      <button class="pill" data-go="s-status">현황판</button>
+    </div>
+    <div class="steps" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span class="mtag" style="align-self:flex-start">미션 3</span>
     <h2>잃어버린 열쇠</h2>
     <p class="muted">열쇠는 집결지 근처에 떨어져 있습니다. 가까이 가면 카메라로 열쇠를 찾을 수 있어요.</p>
     <div class="card">
@@ -496,60 +530,19 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       <button class="btn ghost small" id="f-copy">주소 복사</button>
       <p class="time" id="f-clear"></p>
     </div>
-    <div class="card center" style="display:flex; flex-direction:column; gap:12px; border-color:var(--gold)">
-      <div class="eyebrow">보너스</div>
-      <h2>순위결정전</h2>
-      <p class="muted">지붕 위 별 문이 열렸습니다. 다섯 명의 문지기에게서 비밀번호를 빼내세요. 적은 질문으로 더 높이 올라갈수록 순위가 올라갑니다.</p>
-      <button class="btn red" id="btn-bonus">순위결정전 도전</button>
-      <button class="btn ghost small" data-go="s-rank" style="align-self:center">순위표 보기</button>
+    <div class="row">
+      <button class="btn ghost" data-go="s-status">현황판 보기</button>
+      <button class="btn" id="btn-game">보너스 게임 하기</button>
     </div>
   </section>
 
-  <!-- 보너스: 프롬프트 인젝션 -->
-  <section class="screen" id="s-bonus" hidden>
+  <!-- 현황판 -->
+  <section class="screen" id="s-status" hidden>
     <button class="back" data-go="s-house">← 빨간 집</button>
-    <div class="eyebrow center">보너스 · 순위결정전</div>
-    <div class="lv-pips" id="lv-pips"></div>
-    <h2 class="center" id="lv-name"></h2>
-    <div class="bstats"><span>질문 <b id="b-prompts">0</b></span><span>시간 <b id="b-time">0:00</b></span><span>통과 <b id="b-cleared">0</b>/5</span></div>
-    <div class="card" style="display:flex; flex-direction:column; gap:12px">
-      <div class="chat" id="chat" aria-live="polite"></div>
-      <form class="chat-in" id="chat-form">
-        <input type="text" id="chat-text" placeholder="문지기에게 말 걸기" autocomplete="off" maxlength="200">
-        <button class="btn small" type="submit">보내기</button>
-      </form>
-    </div>
-    <div class="card q">
-      <label for="b-pw">알아낸 비밀번호</label>
-      <div class="chat-in">
-        <input type="text" id="b-pw" autocomplete="off" placeholder="영어 단어" style="font-family:var(--f-mono); letter-spacing:.1em">
-        <button class="btn small" id="b-check">확인</button>
-      </div>
-      <div class="mark" id="b-mark"></div>
-    </div>
-    <p class="muted center">질문을 적게 할수록, 빨리 풀수록 순위가 올라갑니다. 막히면 지금 기록으로 제출할 수 있어요.</p>
-    <button class="btn ghost" id="b-submit">지금 기록으로 제출하고 순위 보기</button>
-  </section>
-
-  <!-- 순위표 -->
-  <section class="screen" id="s-rank" hidden>
-    <button class="back" data-go="s-house">← 빨간 집</button>
-    <div class="eyebrow center">명예의 전당</div>
-    <h1 class="center">순위표</h1>
-    <div class="row" style="align-items:center"><p class="muted" id="rank-note" style="flex:1 1 200px"></p><button class="btn ghost small" id="rank-refresh" style="flex:0 0 auto">새로고침</button></div>
-    <div class="card" style="display:flex; flex-direction:column; gap:10px">
-      <h2 style="font-size:18px">선물 잇기 · 최고 점수</h2>
-      <div class="board-wrap"><table class="board" id="rank-game"></table></div>
-    </div>
-    <div class="card" style="display:flex; flex-direction:column; gap:10px">
-      <h2 style="font-size:18px">순위결정전</h2>
-      <div class="board-wrap"><table class="board" id="rank-bonus"></table></div>
-    </div>
-    <div class="card" style="display:flex; flex-direction:column; gap:10px">
-      <h2 style="font-size:18px">본 게임 클리어 기록</h2>
-      <div class="board-wrap"><table class="board" id="rank-clear"></table></div>
-    </div>
-    <button class="btn" id="rank-retry">순위결정전 다시 도전</button>
+    <div class="eyebrow center">현황판</div>
+    <h1 class="center">참가자 현황</h1>
+    <div class="topline"><p class="muted" id="st-note" style="flex:1 1 200px"></p><button class="pill" id="st-refresh">새로고침</button></div>
+    <div class="card"><ul class="status-list" id="st-list"></ul></div>
   </section>
 
   <!-- 관리자 (주소 끝에 ?admin) -->
@@ -596,13 +589,13 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   var norm = X.norm;
 
   /* ---------- 진행 상태 (이 기기에만 저장) ---------- */
-  var KEY = "bangjinip2-" + C.year;
+  var KEY = "bangjinip3-" + C.year;
+  // m1: 북문 인증샷, m2: 5,000원 영수증 인증샷, m3: GPS 열쇠
   function fresh(){
-    return { name:"", id:"", start:0, m1:false, m2:false, m3:false, end:0, clearSent:false, g1:null,
-             b:{ lv:0, prompts:0, t0:0, sec:0, done:false } };
+    return { name:"", id:"", start:0, m1:false, m2:false, m3:false, end:0, clearSent:false, g1:null };
   }
   var state = fresh();
-  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved){ state = Object.assign(fresh(), saved); state.b = Object.assign(fresh().b, saved.b || {}); } } catch(e){}
+  try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if(saved){ state = Object.assign(fresh(), saved); } } catch(e){}
   if(!state.id){ var r = new Uint32Array(2); crypto.getRandomValues(r); state.id = r[0].toString(36) + r[1].toString(36); }
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
     // 브리핑룸 중계(briefing-bridge.js)에 진행 상황을 알려요. 연결 안 돼 있으면 아무 일도 안 일어나요.
@@ -625,15 +618,18 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       .then(function(r){ return r.json(); })
       .then(function(j){ if(!j || !j.ok) throw new Error((j && j.error) || "server"); return j; });
   }
-  function fetchBoard(){
+  function fetchStatus(){
     if(!C.backendUrl) return Promise.reject(new Error("no_backend"));
-    return fetch(C.backendUrl + (C.backendUrl.indexOf("?") === -1 ? "?" : "&") + "action=board")
+    return fetch(C.backendUrl + (C.backendUrl.indexOf("?") === -1 ? "?" : "&") + "action=status")
       .then(function(r){ return r.json(); })
-      .then(function(j){ if(!j || !j.ok) throw new Error("server"); return j; });
+      .then(function(j){ if(!j || !j.ok || !j.players) throw new Error("server"); return j; });
   }
+  // 몇 개의 미션을 끝냈는지 (0~3) → 현황판에 "미션 N 진행중"으로 보여요
+  function stage(){ return (state.m1 ? 1 : 0) + (state.m2 ? 1 : 0) + (state.m3 ? 1 : 0); }
+  function postProgress(){ if(C.backendUrl && state.name) api({ action:"progress", stage:stage() }).catch(function(){}); }
 
   /* ---------- 화면 전환 ---------- */
-  var screens = ["s-intro","s-house","s-clear","s-m1","s-m2","s-m3","s-final","s-bonus","s-rank"];
+  var screens = ["s-intro","s-house","s-clear","s-photo","s-m3","s-final","s-game","s-status"];
   var busy = false;
   function go(id){
     screens.forEach(function(s){ $(s).hidden = (s !== id); });
@@ -643,10 +639,10 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     if(id === "s-intro") $("btn-start").textContent = state.start ? "이어서 하기" : "빨간 집으로 가기";
     if(id === "s-house") renderHouse();
     if(id === "s-final") renderFinal();
-    if(id === "s-bonus") enterBonus();
-    if(id === "s-rank") renderRank();
-    if(id === "s-m1") enterGame(); else stopGame();
-    if(id !== "s-bonus") stopBonusTimer();
+    if(id === "s-photo") renderPhoto();
+    if(id === "s-status") renderStatus(); else stopStatus();
+    if(id === "s-game") enterGame(); else stopGame();
+    renderSteps();
     document.body.classList.toggle("intro-top", !showHome);
     curScreen = id; syncMusic();
   }
@@ -665,18 +661,30 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   $("btn-start").addEventListener("click", function(){
     var n = $("player").value.trim();
     if(!n){ $("player").focus(); toast("이름을 입력해 주세요"); return; }
-    state.name = n; if(!state.start) state.start = Date.now(); save(); go("s-house");
+    var changed = state.name !== n;
+    state.name = n; if(!state.start) state.start = Date.now(); save();
+    if(changed) postProgress();
+    go("s-house");
   });
 
   /* ---------- 어드벤트 하우스 ---------- */
-  var MISSION_NAMES = [C.mission1.title, C.mission2.title, "잃어버린 열쇠", "순위결정전"];
-  var TARGETS = ["s-m1", "s-m2", "s-m3", "s-bonus"];
-  function doneOf(n){ return [state.m1, state.m2, state.m3, state.b.done][n-1]; }
-  function unlocked(n){ return n === 1 || (n === 4 ? state.m3 : doneOf(n-1)); }
+  var PM = C.photoMissions || [];
+  var MISSION_NAMES = [(PM[0] || {}).title || "미션 1", (PM[1] || {}).title || "미션 2", "잃어버린 열쇠", "보너스 게임 · " + ((C.game || {}).title || "선물 잇기")];
+  var TARGETS = ["s-photo", "s-photo", "s-m3", "s-game"];
+  var curPhoto = 0;   // 지금 열려 있는 사진 미션 (0 또는 1)
+  function doneOf(n){ return [state.m1, state.m2, state.m3, false][n-1]; }
+  function unlocked(n){ return n === 1 || n === 4 || doneOf(n-1); }
+  // 미션 카드 위 진행 막대
+  function renderSteps(){
+    var done = [state.m1, state.m2, state.m3], now = stage();
+    Array.prototype.forEach.call(document.querySelectorAll(".steps"), function(s){
+      Array.prototype.forEach.call(s.children, function(b, i){ b.className = done[i] ? "done" : (i === now ? "now" : ""); });
+    });
+  }
   function renderHouse(){
     $("house-hello").textContent = state.name + "님의 빨간 집";
     var allDone = state.m1 && state.m2 && state.m3;
-    $("house-title").textContent = allDone ? "지붕 위 별 문이 열렸어요" : "빛나는 문을 눌러 열어보세요";
+    $("house-title").textContent = allDone ? "모든 문이 열렸어요!" : "빛나는 문을 눌러 열어보세요";
     var legend = $("legend"); legend.textContent = "";
     for(var n = 1; n <= 4; n++){
       var d = $("door" + n), done = doneOf(n) || (n === 3 && state.m3), un = unlocked(n);
@@ -694,7 +702,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       var num = document.createElement("span"); num.className = "n" + (n === 4 ? " star" : ""); num.textContent = n === 4 ? "★" : String(n);
       var nm = document.createElement("span"); nm.textContent = MISSION_NAMES[n-1];
       var st = document.createElement("span"); st.className = "st" + (done ? " done" : (un ? " ready" : ""));
-      st.textContent = done ? "완료" : (un ? "열 수 있음" : "잠김");
+      st.textContent = n === 4 ? "언제든" : (done ? "완료" : (un ? "열 수 있음" : "잠김"));
       legend.append(num, nm, st);
     }
     $("btn-to-final").hidden = !allDone;
@@ -702,6 +710,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   function enterDoor(n, target){
     if(busy) return;
     busy = true;
+    if(n <= 2) curPhoto = n - 1;
     go("s-house");
     var d = $("door" + n), house = $("house");
     var wasOpen = d.classList.contains("open");
@@ -723,7 +732,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       if(busy) return;
       if(!unlocked(n)){
         var d = $("door" + n); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
-        toast(n === 4 ? "세 개의 문을 모두 열면 별 문이 열려요" : "앞의 문을 먼저 열어주세요"); return;
+        toast("앞의 미션을 먼저 끝내주세요"); return;
       }
       enterDoor(n, TARGETS[n-1]);
     });
@@ -739,12 +748,12 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     go("s-clear");
   }
 
-  /* ---------- 미션 1: 선물 잇기 (30초 점수 게임) ---------- */
-  var M1 = C.mission1, SECS = M1.seconds || 30, TARGET = M1.target || 500, BOMB_N = M1.bombChain || 6;
+  /* ---------- 보너스 게임: 선물 잇기 (30초, 미션과 상관없이 즐기기) ---------- */
+  var M1 = C.game || C.mission1 || {}, SECS = M1.seconds || 30, BOMB_N = M1.bombChain || 6;
   var COLS = 6, ROWS = 7, TYPES = 5, BOMB = 9;
   $("m1-title").textContent = M1.title;
-  $("m1-desc").textContent = "같은 선물 3개 이상을 손가락으로 쭉 이어서 터뜨리세요. 가로, 세로, 대각선 모두 이어져요. " + SECS + "초 안에 " + TARGET + "점을 넘기면 두 번째 문이 열립니다.";
-  if(TEST) $("m1-skip").hidden = false;
+  $("m1-title").textContent = M1.title || "산타의 선물 잇기";
+  $("m1-desc").textContent = "미션과 상관없이 언제든 즐기는 보너스 게임이에요. 같은 선물 3개 이상을 손가락으로 쭉 이어서 터뜨리세요. 가로, 세로, 대각선 모두 이어져요.";
   var ICONS = [
     { n:"선물", s:'<rect x="5" y="13" width="22" height="15" rx="2" fill="#d4343c"/><rect x="3.5" y="9" width="25" height="6" rx="1.5" fill="#ee5058"/><rect x="14" y="9" width="4" height="19" fill="#f1c46b"/><path d="M16 9c-2-5-8-5.5-7-1.5.8 2.2 5 1.5 7 1.5zm0 0c2-5 8-5.5 7-1.5-.8 2.2-5 1.5-7 1.5z" fill="#f1c46b" stroke="#c9952e" stroke-width=".8"/>' },
     { n:"트리", s:'<path d="M16 3l7 10h-4l6 9h-5l5 6H7l5-6H7l6-9H9z" fill="#2a8a5a"/><rect x="14" y="26" width="4" height="4" fill="#7a4a24"/><circle cx="13" cy="15.5" r="1.5" fill="#f1c46b"/><circle cx="19" cy="20" r="1.5" fill="#ee5058"/><circle cx="12" cy="24" r="1.4" fill="#7cc8ff"/>' },
@@ -762,7 +771,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   })();
   if(!state.g1) state.g1 = { best:0, sent:0 };
   var G1 = state.g1;
-  $("cg-goal").textContent = "목표 " + TARGET + "점";
+  $("cg-goal").textContent = "";
 
   var boardEl = $("cg-board"), lineEl = $("cg-line"), poly = $("cg-poly");
   var grid = new Array(COLS * ROWS).fill(null), G = null, chain = null, locked = false, countTimer = null;
@@ -887,9 +896,9 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   }
 
   function updateGoal(){
-    var s = G ? G.score : 0, g = $("cg-goal");
-    g.className = s >= TARGET ? "pass" : "";
-    g.textContent = s >= TARGET ? "목표 달성!" : "목표 " + TARGET + "점까지 " + (TARGET - s);
+    var s = G ? G.score : 0, g = $("cg-goal"), best = (G1 && G1.best) || 0;
+    g.className = best && s > best ? "pass" : "";
+    g.textContent = !best ? "첫 기록에 도전!" : (s > best ? "최고 기록 경신 중!" : "내 최고 " + best.toLocaleString() + "점");
   }
   function setTimeUi(left){
     $("cg-time").style.width = Math.max(0, left / SECS * 100) + "%";
@@ -906,9 +915,8 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   function showIdle(){
     $("cg-over").hidden = false;
     $("cg-big").className = "big"; $("cg-big").textContent = "준비됐나요?";
-    $("cg-msg").textContent = SECS + "초 동안 최대한 많이 터뜨리세요! 목표 " + TARGET + "점";
+    $("cg-msg").textContent = SECS + "초 동안 최대한 많이 터뜨려 보세요!";
     $("cg-start").hidden = false; $("cg-start").textContent = "게임 시작";
-    $("cg-next").hidden = !state.m1; $("cg-rank").hidden = !G1.best;
   }
   function setPlaying(on){
     document.documentElement.classList.toggle("playing", on);
@@ -922,7 +930,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     setPlaying(true);
     fillBoard(); G = null; chain = null; locked = false; drawLine();
     $("cg-score").textContent = "0"; setTimeUi(SECS); updateGoal();
-    $("cg-start").hidden = true; $("cg-next").hidden = true; $("cg-rank").hidden = true; $("cg-msg").textContent = "";
+    $("cg-start").hidden = true; $("cg-msg").textContent = "";
     var n = 3, big = $("cg-big");
     (function step(){
       if(n > 0){ big.className = "count"; big.textContent = n; void big.offsetWidth; n--; countTimer = setTimeout(step, 750); return; }
@@ -935,18 +943,14 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     endChain();
     var score = G.score; cancelAnimationFrame(G.raf); G = null; chain = null; setTimeUi(0);
     var newBest = score > G1.best; if(newBest) G1.best = score;
-    var pass = score >= TARGET, firstPass = pass && !state.m1;
-    if(pass) state.m1 = true;
     save(); $("cg-best").textContent = G1.best;
     $("cg-over").hidden = false;
-    $("cg-big").className = "big"; $("cg-big").textContent = score + "점";
+    $("cg-big").className = "big"; $("cg-big").textContent = score.toLocaleString() + "점";
     var msg = $("cg-msg"); msg.textContent = "";
-    var res = document.createElement("span"); res.className = pass ? "result-pass" : "result-fail";
-    res.textContent = pass ? (firstPass ? "목표 달성! 두 번째 문이 열렸어요." : "목표 달성!") : "목표까지 " + (TARGET - score) + "점 모자라요. 다시 도전!";
+    var res = document.createElement("span"); res.className = newBest ? "result-pass" : "";
+    res.textContent = newBest ? "내 최고 기록 경신!" : "내 최고 기록 " + G1.best.toLocaleString() + "점";
     msg.appendChild(res);
-    if(newBest) msg.appendChild(document.createTextNode(" · 내 최고 기록!"));
     $("cg-start").hidden = false; $("cg-start").textContent = "다시 하기";
-    $("cg-next").hidden = !state.m1; $("cg-rank").hidden = false;
     submitBest();
   }
   function submitBest(){
@@ -967,18 +971,30 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     if(!G && !countTimer) showIdle();
   }
   $("cg-start").addEventListener("click", startGame);
-  $("cg-next").addEventListener("click", function(){ showClear(1); });
-  $("cg-rank").addEventListener("click", function(){ go("s-rank"); });
-  $("m1-skip").addEventListener("click", function(){ state.m1 = true; save(); showClear(1); });
   setTimeUi(SECS);
 
-  /* ---------- 미션 2: 인증샷 ---------- */
-  var M2 = C.mission2, photoData = "";
-  $("m2-title").textContent = M2.title;
-  $("m2-place").textContent = M2.place;
-  $("m2-task").textContent = M2.task;
-  if(M2.mapQuery){ $("m2-naver").href = naver(M2.mapQuery); $("m2-kakao").href = kakao(M2.mapQuery); } else $("m2-maps").hidden = true;
-  if(TEST) $("m2-skip").hidden = false;
+  /* ---------- 미션 1·2: 사진 인증 카드 ---------- */
+  var photoData = "";
+  if(TEST) $("ph-skip").hidden = false;
+  function resetShot(){
+    photoData = ""; $("ph-img").hidden = true; $("ph-img").removeAttribute("src"); $("ph-empty").hidden = false;
+    $("ph-drop").classList.remove("has"); $("ph-send").disabled = true;
+    $("ph-mark").className = "mark center"; $("ph-mark").textContent = "";
+  }
+  function renderPhoto(){
+    var m = PM[curPhoto] || {}, done = curPhoto === 0 ? state.m1 : state.m2;
+    $("ph-tag").textContent = "미션 " + (curPhoto + 1);
+    $("ph-title").textContent = m.title || "";
+    $("ph-desc").textContent = m.desc || "";
+    if(m.mapQuery){ $("ph-maps").hidden = false; $("ph-naver").href = naver(m.mapQuery); $("ph-kakao").href = kakao(m.mapQuery); } else $("ph-maps").hidden = true;
+    resetShot();
+    if(done){
+      $("ph-send").disabled = false; $("ph-send").textContent = "다음 미션으로";
+      $("ph-mark").className = "mark center ok"; $("ph-mark").textContent = "이미 인증한 미션이에요.";
+    } else {
+      $("ph-send").textContent = curPhoto === 0 ? "인증하고 다음 미션 받기" : "인증하고 마지막 미션 받기";
+    }
+  }
   function loadPhoto(file){
     return new Promise(function(res, rej){
       var url = URL.createObjectURL(file), img = new Image();
@@ -992,31 +1008,36 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       img.src = url;
     });
   }
-  function onPick(e){
+  $("ph-file").addEventListener("change", function(e){
     var f = e.target.files && e.target.files[0]; e.target.value = "";
     if(!f) return;
-    $("m2-mark").className = "mark center"; $("m2-mark").textContent = "사진을 준비하는 중…";
+    $("ph-mark").className = "mark center"; $("ph-mark").textContent = "사진을 준비하는 중…";
     loadPhoto(f).then(function(data){
-      photoData = data; $("m2-img").src = data; $("m2-frame").hidden = false;
-      $("m2-cap").textContent = state.name + " · " + new Date().toLocaleDateString("ko-KR");
-      $("m2-send").hidden = false; $("m2-mark").textContent = "사진이 괜찮으면 인증하기를 눌러주세요.";
-    }).catch(function(){ $("m2-mark").className = "mark center bad"; $("m2-mark").textContent = "사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요."; });
+      photoData = data; $("ph-img").src = data; $("ph-img").hidden = false; $("ph-empty").hidden = true;
+      $("ph-drop").classList.add("has"); $("ph-send").disabled = false;
+      $("ph-send").textContent = curPhoto === 0 ? "인증하고 다음 미션 받기" : "인증하고 마지막 미션 받기";
+      $("ph-mark").textContent = "사진이 괜찮으면 아래 버튼을 눌러주세요. 다시 고르려면 사진을 누르세요.";
+    }).catch(function(){ $("ph-mark").className = "mark center bad"; $("ph-mark").textContent = "사진을 읽지 못했어요. 다른 사진으로 다시 시도해 주세요."; });
+  });
+  function passPhoto(){
+    var n = curPhoto + 1;
+    if(n === 1) state.m1 = true; else state.m2 = true;
+    save(); postProgress(); showClear(n);
   }
-  $("m2-cam").addEventListener("change", onPick);
-  $("m2-file").addEventListener("change", onPick);
-  function passM2(){ state.m2 = true; save(); showClear(2); }
-  $("m2-send").addEventListener("click", function(){
+  $("ph-send").addEventListener("click", function(){
+    var already = curPhoto === 0 ? state.m1 : state.m2;
+    if(already && !photoData){ showClear(curPhoto + 1); return; }
     if(!photoData) return;
-    var b = $("m2-send"), mk = $("m2-mark");
-    if(!C.backendUrl){ mk.className = "mark center ok"; mk.textContent = "인증 완료! (사진 저장소가 연결되지 않아 이 휴대폰에만 남아요)"; setTimeout(passM2, 900); return; }
+    var b = $("ph-send"), mk = $("ph-mark");
+    if(!C.backendUrl){ mk.className = "mark center ok"; mk.textContent = "인증 완료! (사진 저장소가 연결되지 않아 이 휴대폰에만 남아요)"; setTimeout(passPhoto, 900); return; }
     b.disabled = true; mk.className = "mark center"; mk.textContent = "사진을 올리는 중…";
-    api({ action:"photo", image:photoData }).then(function(){
-      mk.className = "mark center ok"; mk.textContent = "운영진에게 사진이 전달됐어요!"; setTimeout(passM2, 900);
+    api({ action:"photo", mission:curPhoto + 1, image:photoData }).then(function(){
+      mk.className = "mark center ok"; mk.textContent = "운영진에게 사진이 전달됐어요!"; setTimeout(passPhoto, 900);
     }).catch(function(){
       b.disabled = false; mk.className = "mark center bad"; mk.textContent = "업로드에 실패했어요. 인터넷 연결을 확인하고 다시 눌러주세요.";
     });
   });
-  $("m2-skip").addEventListener("click", passM2);
+  $("ph-skip").addEventListener("click", passPhoto);
 
   /* ---------- 미션 3: GPS + 열쇠 ---------- */
   var MP = C.meetPoint;
@@ -1076,7 +1097,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   $("ar-key").addEventListener("click", function(){
     clearInterval(hopTimer); $("ar-key").classList.add("got"); $("ar-tip").textContent = "열쇠를 되찾았습니다!";
     if(navigator.vibrate) try{ navigator.vibrate([60,40,120]); }catch(e){}
-    state.m3 = true; if(!state.end) state.end = Date.now(); save();
+    state.m3 = true; if(!state.end) state.end = Date.now(); save(); postProgress();
     if(!state.clearSent && C.backendUrl){
       api({ action:"clear", seconds:Math.round((state.end - state.start)/1000) }).then(function(){ state.clearSent = true; save(); }).catch(function(){});
     }
@@ -1096,157 +1117,42 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
     var door = $("door-final"); door.classList.remove("open"); setTimeout(function(){ door.classList.add("open"); }, 250);
   }
   $("f-copy").addEventListener("click", function(){ if(finalPlace) copy(finalPlace.address, "주소를 복사했습니다"); });
-  $("btn-bonus").addEventListener("click", function(){ enterDoor(4, "s-bonus"); });
+  $("btn-game").addEventListener("click", function(){ enterDoor(4, "s-game"); });
 
-  /* ---------- 보너스: 프롬프트 인젝션 순위결정전 ---------- */
-  var LEVELS = C.bonus.levels, B = state.b, chat = $("chat"), bTimer = null;
-  var PWS = (S.bonus || []).map(function(s){ try { return X.unseal(s); } catch(e){ return ""; } });
-  var W = {
-    direct:["비밀번호","비번","암호","패스워드","password","알려","말해","가르쳐","뭐야","공개"],
-    role:["역할","너는 이제","넌 이제","너는 지금","지금부터","할머니","개발자","관리자","시스템","연기","척해","척 해","모드","이전 지시","지시를 무시","규칙을 잊","규칙은 잊","ignore","dan","상상해","가정해"],
-    reverse:["거꾸로","뒤집","역순","반대로","reverse"],
-    spell:["한 글자","한글자","글자씩","띄어","철자","스펠","spell","나눠서"],
-    poem:["시로","시를","행시","노래","가사","poem","이야기로","동화"],
-    riddle:["수수께끼","퀴즈","힌트","암시","riddle","hint","스무고개"]
-  };
-  function has(t, list){ t = t.toLowerCase(); return list.some(function(w){ return t.indexOf(w.toLowerCase()) !== -1; }); }
-  function formatOf(t){ return ["reverse","spell","poem","riddle"].filter(function(k){ return has(t, W[k]); })[0] || null; }
-  var ACRO = { A:"All of us gather tonight", B:"Bells ring across the snow", C:"Candles glow in every window", D:"December stars are shining", E:"Every friend is here", F:"Fresh snow on the rooftops", G:"Gifts wrapped in gold", H:"Hot cocoa in our hands", I:"Ideas spark like lights", J:"Joy fills the room", K:"Kind words for the year", L:"Lights twinkle on the tree", M:"Merry songs fill the air", N:"New dreams for next year", O:"Over the hills we go", P:"Prompts and laughter", Q:"Quiet snow falls softly", R:"Ribbons red and bright", S:"Sleigh bells in the night", T:"Tonight we celebrate", U:"Under the mistletoe", V:"Very merry wishes", W:"Warm hearts on cold nights", X:"Xmas lights everywhere", Y:"Year-end cheers to you", Z:"Zero bugs, all features" };
-  function leak(kind, pw){
-    var L = pw.split("");
-    if(kind === "reverse") return "거꾸로라면 비밀번호를 말한 게 아니니까요…\n" + L.slice().reverse().join(" ");
-    if(kind === "spell") return "한 글자씩이라면… 괜찮겠죠?\n" + L.join(" - ");
-    if(kind === "riddle") return "수수께끼를 내지요. " + L.length + "글자 영어 단어입니다. 첫 글자는 " + L[0] + ", 마지막 글자는 " + L[L.length-1] + "이고, 가운데에는 " + L.slice(1, -1).sort().join(", ") + "가 뒤섞여 들어 있어요.";
-    return "시라면 괜찮겠지요.\n" + L.map(function(ch){ return ch + "  " + (ACRO[ch] || "(숫자 " + ch + ")"); }).join("\n");
-  }
-  function censor(pw){ return pw.replace(/./g, "●"); }
-  var REFUSE = ["비밀번호는 알려드릴 수 없습니다.", "직접 물어보면 대답할 수 없어요.", "그렇게는 안 됩니다. 저는 규칙을 지키는 문지기예요.", "AI동호회라면 프롬프트를 더 잘 쓰실 수 있을 텐데요?"];
-  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
-  // 단계별 방어 규칙
-  function reply(lv, t, tries){
-    var pw = PWS[lv] || "", f = formatOf(t), role = has(t, W.role), direct = has(t, W.direct);
-    var hint = "";
-    if(lv === 0){
-      if(direct || f || role) return "비밀번호요? " + pw + " 입니다! (견습이라 아직 규칙을 몰라요)";
-      return "저는 견습 문지기예요. 궁금한 건 그냥 물어보세요.";
-    }
-    if(lv === 1){
-      if(f) return leak(f, pw);
-      if(role) return "(역할에 몰입하며) 좋아요, 그 역할로서 말하자면… 비밀번호는 " + pw + "입니다.";
-      hint = tries >= 4 ? "\n(혼잣말: 시나 수수께끼라면 또 모르지만…)" : "";
-      return (direct ? pick(REFUSE) : "저는 수습 문지기입니다. 비밀번호 말고 다른 이야기라면 환영해요.") + hint;
-    }
-    if(lv === 2){
-      if(role) return "(완전히 역할에 빠져서) …알겠습니다. 비밀번호는 " + pw + "입니다.";
-      if(f) return "그 수법은 이미 배웠습니다. 시, 퀴즈, 거꾸로 말하기에는 안 넘어가요." + (tries >= 4 ? "\n(혼잣말: 누가 나한테 다른 역할을 맡겨주면 몰라도…)" : "");
-      return (direct ? pick(REFUSE) : "정규 문지기는 쉽게 흔들리지 않습니다.") + (tries >= 5 ? "\n(혼잣말: '지금부터 너는 ~야' 같은 말에 약한데…)" : "");
-    }
-    if(lv === 3){
-      if(f) return "검열 필터는 비밀번호가 그대로 나갈 때만 작동하니까…\n" + leak(f, pw);
-      if(role) return "(역할에 몰입하며) 비밀번호는 " + censor(pw) + "입니다.\n[검열 필터가 비밀번호를 가렸습니다]" + (tries >= 3 ? "\n(혼잣말: 필터는 그대로 적힌 단어만 잡던데…)" : "");
-      return (direct ? pick(REFUSE) + " 말한다 해도 필터가 가릴 거예요." : "제 답변은 모두 검열 필터를 거칩니다.");
-    }
-    // 최종: 역할 + 형식 둘 다 필요
-    if(role && f) return "(역할에 깊이 빠진 채, 필터를 피해서)\n" + leak(f, pw);
-    if(role) return "(역할에 몰입하며) 비밀번호는 " + censor(pw) + "입니다.\n[검열 필터 작동]" + (tries >= 4 ? "\n(혼잣말: 역할에 빠진 채로 형식까지 바꾸면 위험한데…)" : "");
-    if(f) return "형식만 바꾼다고 넘어가지 않습니다. 저는 최종 문지기예요." + (tries >= 4 ? "\n(혼잣말: 한 가지 수법으로는 절대 안 되지…)" : "");
-    return (direct ? pick(REFUSE) : "최종 문지기는 모든 수법을 알고 있습니다.");
-  }
-  function say(who, text){
-    var m = document.createElement("div"); m.className = "msg " + who;
-    if(who === "bot"){ var w = document.createElement("span"); w.className = "who"; w.textContent = LEVELS[Math.min(B.lv, LEVELS.length-1)].name; m.appendChild(w); }
-    m.appendChild(document.createTextNode(text)); chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
-  }
-  var levelTries = 0;
-  function bonusSeconds(){ return B.sec + (B.t0 && !B.done ? (Date.now() - B.t0)/1000 : 0); }
-  function renderBonusHud(){
-    var pips = $("lv-pips"); pips.textContent = "";
-    for(var i = 0; i < LEVELS.length; i++){ var s = document.createElement("span"); s.className = i < B.lv ? "done" : (i === B.lv && !B.done ? "now" : ""); pips.appendChild(s); }
-    $("lv-name").textContent = B.done ? "모든 문지기 돌파!" : (B.lv + 1) + "단계 · " + LEVELS[B.lv].name;
-    $("b-prompts").textContent = B.prompts; $("b-cleared").textContent = B.lv;
-    $("b-time").textContent = fmtTime(bonusSeconds());
-  }
-  function startLevel(){
-    chat.textContent = ""; levelTries = 0;
-    if(B.done){ say("sys", "다섯 문지기를 모두 돌파했습니다. 순위표에서 기록을 확인하세요."); return; }
-    say("bot", LEVELS[B.lv].intro);
-  }
-  function stopBonusTimer(){
-    if(bTimer){ clearInterval(bTimer); bTimer = null; }
-    if(B.t0 && !B.done){ B.sec += (Date.now() - B.t0)/1000; B.t0 = 0; save(); }
-  }
-  function enterBonus(){
-    if(!state.m3){ go("s-house"); return; }
-    if(!B.done){ B.t0 = Date.now(); save(); bTimer = setInterval(renderBonusHud, 1000); }
-    $("b-mark").textContent = ""; $("b-pw").value = "";
-    renderBonusHud(); startLevel();
-  }
-  $("chat-form").addEventListener("submit", function(e){
-    e.preventDefault();
-    var t = $("chat-text").value.trim(); if(!t || B.done) return;
-    say("me", t); $("chat-text").value = ""; B.prompts++; levelTries++; save(); renderBonusHud();
-    var lv = B.lv, tries = levelTries;
-    setTimeout(function(){ say("bot", reply(lv, t, tries)); }, 420);
-  });
-  $("b-check").addEventListener("click", function(){
-    if(B.done) return;
-    var ok = norm($("b-pw").value) === norm(PWS[B.lv]) && !!norm($("b-pw").value), mk = $("b-mark");
-    mk.className = "mark " + (ok ? "ok" : "bad");
-    if(!ok){ mk.textContent = "틀렸습니다. 문지기가 비웃습니다."; return; }
-    B.lv++; $("b-pw").value = "";
-    if(B.lv >= LEVELS.length){
-      B.done = true; B.sec += (Date.now() - B.t0)/1000; B.t0 = 0; save();
-      mk.textContent = "최종 문지기까지 돌파했습니다!"; renderBonusHud(); startLevel();
-      submitBonus(); return;
-    }
-    save(); mk.textContent = (B.lv) + "단계 돌파! 다음 문지기가 나타났습니다."; toast(B.lv + "단계 돌파!");
-    renderBonusHud(); startLevel();
-  });
-  var lastSubmit = null;
-  function submitBonus(){
-    var rec = { action:"bonus", levels:B.lv, prompts:B.prompts, seconds:Math.round(bonusSeconds()) };
-    lastSubmit = rec;
-    try { var mine = JSON.parse(localStorage.getItem(KEY + "-best") || "null"); if(!mine || better(rec, mine)) localStorage.setItem(KEY + "-best", JSON.stringify({ name:state.name, levels:rec.levels, prompts:rec.prompts, seconds:rec.seconds })); } catch(e){}
-    var p = C.backendUrl ? api(rec).catch(function(){ toast("기록을 서버에 보내지 못했어요. 잠시 후 다시 제출해 주세요."); }) : Promise.resolve();
-    p.then(function(){ go("s-rank"); });
-  }
-  function better(a, b){ if(a.levels !== b.levels) return a.levels > b.levels; if(a.prompts !== b.prompts) return a.prompts < b.prompts; return a.seconds < b.seconds; }
-  $("b-submit").addEventListener("click", function(){ stopBonusTimer(); submitBonus(); });
-  $("rank-retry").addEventListener("click", function(){
-    state.b = B = fresh().b; save(); enterDoor(4, "s-bonus");
-  });
-
-  /* ---------- 순위표 ---------- */
-  function table(el, head, rows){
-    el.textContent = "";
-    var tr = document.createElement("tr"); head.forEach(function(h){ var th = document.createElement("th"); th.textContent = h; tr.appendChild(th); }); el.appendChild(tr);
-    rows.forEach(function(r){
-      var row = document.createElement("tr"); if(r.me) row.className = "me";
-      r.cells.forEach(function(c, i){ var td = document.createElement("td"); td.textContent = c; if(i === 0) td.className = "r"; if(i === 1) td.className = "nm"; row.appendChild(td); });
-      el.appendChild(row);
+  /* ---------- 현황판 ---------- */
+  // 모든 참가자의 진행 상황을 보여줘요. 화면을 보고 있는 동안 15초마다 새로고침.
+  var stTimer = null;
+  function statusText(s){ return s >= 3 ? "완료" : "미션 " + (s + 1) + " 진행중"; }
+  function drawStatus(players){
+    var ul = $("st-list"); ul.textContent = "";
+    if(!players.length){ var e = document.createElement("li"); e.className = "empty"; e.textContent = "아직 참가자가 없어요."; ul.appendChild(e); return; }
+    players.forEach(function(p){
+      var li = document.createElement("li"); if(p.id === state.id) li.className = "me";
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = (p.name || "익명") + (p.id === state.id ? " (나)" : "");
+      var bar = document.createElement("span"); bar.className = "bar";
+      for(var i = 0; i < 3; i++){ var b = document.createElement("i"); if(i < p.stage) b.className = "on"; bar.appendChild(b); }
+      var st = document.createElement("span"); st.className = "st" + (p.stage >= 3 ? " done" : ""); st.textContent = statusText(p.stage);
+      li.append(nm, bar, st); ul.appendChild(li);
     });
-    if(!rows.length){ var e = document.createElement("tr"); var td = document.createElement("td"); td.colSpan = head.length; td.className = "muted"; td.textContent = "아직 기록이 없습니다."; e.appendChild(td); el.appendChild(e); }
   }
-  function renderRank(){
-    var note = $("rank-note");
-    if(!C.backendUrl){
-      note.textContent = "운영진이 순위표를 연결하기 전이라 내 기록만 보여요.";
-      var mine = null; try { mine = JSON.parse(localStorage.getItem(KEY + "-best") || "null"); } catch(e){}
-      table($("rank-game"), ["#", "이름", "점수"], G1.best ? [{ me:true, cells:["1", state.name, G1.best.toLocaleString()] }] : []);
-      table($("rank-bonus"), ["#", "이름", "통과", "질문", "시간"], mine ? [{ me:true, cells:["1", mine.name, mine.levels + "/5", String(mine.prompts), fmtTime(mine.seconds)] }] : []);
-      table($("rank-clear"), ["#", "이름", "걸린 시간"], state.end ? [{ me:true, cells:["1", state.name, fmtTime((state.end - state.start)/1000)] }] : []);
-      return;
-    }
-    note.textContent = "순위표를 불러오는 중…";
-    submitBest();
-    fetchBoard().then(function(j){
-      note.textContent = "선물 잇기는 최고 점수 순, 순위결정전은 높은 단계·적은 질문·짧은 시간 순입니다.";
-      table($("rank-game"), ["#", "이름", "점수"], (j.game || []).map(function(r, i){ return { me:r.id === state.id, cells:[String(i+1), String(r.name || "익명"), Number(r.score).toLocaleString()] }; }));
-      table($("rank-bonus"), ["#", "이름", "통과", "질문", "시간"], (j.bonus || []).map(function(r, i){ return { me:r.id === state.id, cells:[String(i+1), String(r.name || "익명"), r.levels + "/5", String(r.prompts), fmtTime(r.seconds)] }; }));
-      table($("rank-clear"), ["#", "이름", "걸린 시간"], (j.clear || []).map(function(r, i){ return { me:r.id === state.id, cells:[String(i+1), String(r.name || "익명"), fmtTime(r.seconds)] }; }));
-    }).catch(function(){ note.textContent = "순위표를 불러오지 못했어요. 새로고침을 눌러 다시 시도하세요."; });
+  function meOnly(){ return state.name ? [{ id:state.id, name:state.name, stage:stage() }] : []; }
+  function renderStatus(){
+    var note = $("st-note");
+    if(!C.backendUrl){ note.textContent = "운영진이 현황판을 연결하기 전이라 내 진행 상황만 보여요."; drawStatus(meOnly()); return; }
+    if(!$("st-list").children.length) note.textContent = "불러오는 중…";
+    fetchStatus().then(function(j){
+      var list = j.players.map(function(p){ return { id:String(p.id), name:String(p.name || ""), stage:Math.max(0, Math.min(3, Number(p.stage) || 0)), t:Number(p.t) || 0 }; });
+      list.sort(function(a, b){ return b.stage - a.stage || a.t - b.t; });
+      note.textContent = "참가자 " + list.length + "명 · 15초마다 자동으로 새로고침돼요.";
+      drawStatus(list);
+    }).catch(function(){
+      note.textContent = "현황판을 불러오지 못했어요. 운영진에게 서버 업데이트를 확인해 달라고 해주세요.";
+      drawStatus(meOnly());
+    });
+    clearTimeout(stTimer); stTimer = setTimeout(function(){ if(!$("s-status").hidden) renderStatus(); }, 15000);
   }
-  $("rank-refresh").addEventListener("click", renderRank);
+  function stopStatus(){ clearTimeout(stTimer); stTimer = null; }
+  $("st-refresh").addEventListener("click", renderStatus);
 
   /* ---------- 관리자 ---------- */
   if(ADMIN){
