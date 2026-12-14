@@ -319,7 +319,11 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
 .board tr.me td{background:rgba(241,196,107,.1)}
 .board-wrap{overflow-x:auto}
 
-.admin{border-color:var(--ice)}
+.admin{border-color:var(--ice); scroll-margin-top:70px}
+.admin-badge{position:fixed; z-index:41; left:50%; bottom:calc(14px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%);
+  appearance:none; border:0; border-radius:999px; padding:9px 16px; cursor:pointer;
+  background:var(--ice); color:var(--night); font:800 13px var(--f-body); box-shadow:0 6px 18px rgba(0,0,0,.4)}
+body.playing .admin-badge{display:none}
 .admin h2{font-size:18px; color:var(--ice)}
 .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); z-index:80; background:var(--snow); color:var(--night); padding:10px 16px; border-radius:999px; font-size:14px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.4); max-width:calc(100% - 32px); text-align:center}
 @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important; transition:none!important} }
@@ -560,6 +564,7 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       <button class="btn small" id="ad-watch">위치 추적 시작</button>
       <button class="btn small" id="ad-copy">좌표 복사</button>
       <button class="btn ghost small" id="ad-reset">진행 초기화</button>
+      <button class="btn ghost small" id="ad-off">관리자 모드 끄기</button>
     </div>
     <p class="muted" id="ad-out" style="margin-top:8px"></p>
   </section>
@@ -583,7 +588,13 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
   if(!C || !S || !X){ document.body.textContent = "설정 파일(config.js, crypto.js, secret.js)을 불러오지 못했습니다. index.html과 같은 폴더에 있는지 확인하세요."; return; }
 
   var params = new URLSearchParams(location.search);
-  var ADMIN = params.has("admin");
+  // 관리자 모드: ?admin, #admin, 또는 한 번 켜두면 이 휴대폰에서는 계속 유지
+  // (카톡이 링크 뒷부분을 떼어도 되도록 제목 5번 누르기로도 켤 수 있어요)
+  var ADMIN = params.has("admin") || /admin/.test(location.hash);
+  try {
+    if(ADMIN) localStorage.setItem("bjg-admin", "1");
+    else ADMIN = localStorage.getItem("bjg-admin") === "1";
+  } catch(e){}
   var TEST = params.has("test") || ADMIN;
   var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var norm = X.norm;
@@ -1180,7 +1191,27 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
       try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-best"); localStorage.removeItem(KEY + "-game"); }catch(e){}
       location.href = location.pathname + "?admin";
     });
+    $("ad-off").addEventListener("click", function(){
+      try{ localStorage.removeItem("bjg-admin"); }catch(e){}
+      location.href = location.pathname;
+    });
+    // 화면 아래쪽 관리자 상자로 바로 가는 표시
+    var badge = document.createElement("button");
+    badge.className = "admin-badge"; badge.type = "button"; badge.textContent = "관리자 모드";
+    badge.addEventListener("click", function(){ $("admin").scrollIntoView({ behavior:"smooth", block:"start" }); });
+    document.body.appendChild(badge);
   }
+  // 숨은 입구: 첫 화면 제목을 3초 안에 5번 누르면 관리자 모드 켜기
+  (function(){
+    var taps = [];
+    $("intro-title").addEventListener("click", function(){
+      var now = Date.now(); taps = taps.filter(function(t){ return now - t < 3000; }); taps.push(now);
+      if(taps.length >= 5 && !ADMIN){
+        try{ localStorage.setItem("bjg-admin", "1"); }catch(e){}
+        toast("관리자 모드를 켰어요"); setTimeout(function(){ location.href = location.pathname + "?admin"; }, 700);
+      }
+    });
+  })();
 
   /* ---------- 눈 내리는 배경 ---------- */
   (function(){
