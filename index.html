@@ -329,6 +329,11 @@ body.playing .m1-play .cg-hud, body.playing .m1-play .cg-tray{width:100%; margin
 .board-wrap{overflow-x:auto}
 
 .admin{border-color:var(--ice); scroll-margin-top:70px}
+.adm-login{position:fixed; inset:0; z-index:70; display:grid; place-items:center; background:rgba(5,9,18,.78); backdrop-filter:blur(4px);
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px))}
+.adm-login form{width:100%; max-width:360px; display:flex; flex-direction:column; gap:12px; border-color:var(--ice)}
+.adm-login input{width:100%; padding:13px 14px; border-radius:10px; border:1px solid var(--pine-2); background:rgba(11,18,32,.7); color:var(--snow); font:500 18px var(--f-body); letter-spacing:.2em}
+.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 .as-form{display:flex; flex-direction:column; gap:10px; margin-top:22px; padding-top:18px; border-top:1px solid var(--pine-2)}
 .as-form fieldset{border:1px solid var(--pine-2); border-radius:12px; padding:12px; margin:0; display:flex; flex-direction:column; gap:6px; min-width:0}
 .as-form legend{padding:0 6px; font-weight:700; color:var(--ice); font-size:14px}
@@ -652,6 +657,20 @@ body.playing .admin-badge{display:none}
   <button class="btn ghost small close" id="ar-close">닫기</button>
 </div>
 
+<div class="adm-login" id="adm-login" hidden>
+  <form class="card" id="adm-form" autocomplete="off">
+    <h2>관리자 확인</h2>
+    <p class="muted">운영진만 들어갈 수 있어요. 관리자 비밀번호를 넣어주세요.</p>
+    <label for="adm-pin" class="sr-only">관리자 비밀번호</label>
+    <input type="password" id="adm-pin" inputmode="numeric" placeholder="관리자 비밀번호">
+    <div class="row">
+      <button class="btn" type="submit" id="adm-ok">확인</button>
+      <button class="btn ghost" type="button" id="adm-cancel">취소</button>
+    </div>
+    <p class="mark" id="adm-out" aria-live="polite"></p>
+  </form>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -662,13 +681,20 @@ body.playing .admin-badge{display:none}
   if(!C || !S || !X){ document.body.textContent = "설정 파일(config.js, crypto.js, secret.js)을 불러오지 못했습니다. index.html과 같은 폴더에 있는지 확인하세요."; return; }
 
   var params = new URLSearchParams(location.search);
-  // 관리자 모드: ?admin, #admin, 또는 한 번 켜두면 이 휴대폰에서는 계속 유지
-  // (카톡이 링크 뒷부분을 떼어도 되도록 제목 5번 누르기로도 켤 수 있어요)
-  var ADMIN = params.has("admin") || /admin/.test(location.hash);
+  // 관리자 모드: 관리자 비밀번호를 맞혀야만 켜지고, 켜진 휴대폰에서만 유지돼요.
+  // ?admin 이나 #admin 링크는 비밀번호 창만 띄워요 (링크를 받은 사람이 관리자가 되지 않게).
+  var WANT_ADMIN = params.has("admin") || /admin/.test(location.hash);
+  var ADMIN = false;
   try {
-    if(ADMIN) localStorage.setItem("bjg-admin", "1");
-    else ADMIN = localStorage.getItem("bjg-admin") === "1";
+    localStorage.removeItem("bjg-admin");              // 예전 방식(링크만으로 켜짐)의 기록은 지움
+    ADMIN = localStorage.getItem("bjg-admin2") === "1";
   } catch(e){}
+  // 주소창에 ?admin 이 남아 있으면 그대로 복사해 공유될 수 있어서 지워요
+  if(WANT_ADMIN && window.history && history.replaceState){
+    params.delete("admin");
+    var qs = params.toString();
+    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+  }
   var TEST = params.has("test") || ADMIN;
   var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var norm = X.norm;
@@ -1335,10 +1361,10 @@ body.playing .admin-badge{display:none}
     });
     $("ad-reset").addEventListener("click", function(){
       try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY + "-best"); localStorage.removeItem(KEY + "-game"); }catch(e){}
-      location.href = location.pathname + "?admin";
+      location.href = location.pathname;
     });
     $("ad-off").addEventListener("click", function(){
-      try{ localStorage.removeItem("bjg-admin"); }catch(e){}
+      try{ localStorage.removeItem("bjg-admin2"); }catch(e){}
       location.href = location.pathname;
     });
 
@@ -1439,17 +1465,40 @@ body.playing .admin-badge{display:none}
     badge.addEventListener("click", function(){ $("admin").scrollIntoView({ behavior:"smooth", block:"start" }); });
     document.body.appendChild(badge);
   }
-  // 숨은 입구: 첫 화면 제목을 3초 안에 5번 누르면 관리자 모드 켜기
+  // 관리자 확인 창: 비밀번호가 맞으면 이 휴대폰만 관리자 모드로
+  function showAdminLogin(){
+    $("adm-login").hidden = false; $("adm-out").textContent = ""; $("adm-pin").value = "";
+    setTimeout(function(){ $("adm-pin").focus(); }, 50);
+  }
+  $("adm-cancel").addEventListener("click", function(){ $("adm-login").hidden = true; });
+  $("adm-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    var pin = $("adm-pin").value.trim(), out = $("adm-out");
+    if(!pin){ out.className = "mark bad"; out.textContent = "비밀번호를 입력하세요."; return; }
+    var enable = function(){
+      try { localStorage.setItem("bjg-admin2", "1"); } catch(e){}
+      out.className = "mark ok"; out.textContent = "확인됐어요. 관리자 모드로 열어요.";
+      setTimeout(function(){ location.href = location.pathname; }, 600);
+    };
+    if(!C.backendUrl){ enable(); return; }
+    $("adm-ok").disabled = true; out.className = "mark"; out.textContent = "확인하는 중…";
+    // 서버에서 비밀번호 확인: 지금 상태 그대로 '시작/대기'를 다시 저장하는 방식이라 아무것도 바뀌지 않아요
+    loadSettings().then(function(){
+      return api({ action:"start", pin:pin, started:GAME_STARTED });
+    }).then(enable).catch(function(err){
+      out.className = "mark bad";
+      out.textContent = err && err.message === "bad_pin" ? "비밀번호가 틀렸어요." : "확인하지 못했어요. 인터넷 연결을 확인해 주세요.";
+    }).then(function(){ $("adm-ok").disabled = false; });
+  });
+  // 숨은 입구: 첫 화면 제목을 3초 안에 5번 누르면 관리자 확인 창
   (function(){
     var taps = [];
     $("intro-title").addEventListener("click", function(){
       var now = Date.now(); taps = taps.filter(function(t){ return now - t < 3000; }); taps.push(now);
-      if(taps.length >= 5 && !ADMIN){
-        try{ localStorage.setItem("bjg-admin", "1"); }catch(e){}
-        toast("관리자 모드를 켰어요"); setTimeout(function(){ location.href = location.pathname + "?admin"; }, 700);
-      }
+      if(taps.length >= 5 && !ADMIN){ taps = []; showAdminLogin(); }
     });
   })();
+  if(WANT_ADMIN && !ADMIN) setTimeout(showAdminLogin, 400);
 
   /* ---------- 눈 내리는 배경 ---------- */
   (function(){
